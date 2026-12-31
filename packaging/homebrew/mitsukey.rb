@@ -3,7 +3,7 @@
 #
 # postflight_steps はサンドボックス内で実行され入力ソースを登録できないため、ユーザーに設定アプリで追加してもらう
 cask "mitsukey" do
-  version "0.9.0"
+  version "0.0.0"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
   url "https://github.com/OWNER/REPO/releases/download/v#{version}/Mitsukey-#{version}.zip"
