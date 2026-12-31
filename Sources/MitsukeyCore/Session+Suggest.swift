@@ -48,11 +48,8 @@ extension Session {
         }
         wantsSuggestion = false
         let visible = String((text(upTo: buffer.kana.count) + buffer.pending).dropFirst(text(upTo: start).count))
-        var at = 0
-        let tails = ClauseSplitter.split(c.candidates[0].words).filter { clause in
-            defer { at += clause.reading.count }
-            return at >= start
-        }
+        let clauses = ClauseSplitter.split(c.candidates[0].words)
+        let tails = zip(clauses, clauses.readingStarts).filter { $0.1 >= start }.map(\.0)
         let rows = Suggestions.rows(
             visible: visible, reading: tail, head: tails.count > 1 ? tails[0].reading.count : 0, choices: all,
             corrected: shownFix.flatMap { Typo.row($0, from: start) }, predictions: predictions(tail))

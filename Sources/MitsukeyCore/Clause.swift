@@ -135,3 +135,17 @@ public enum ClauseSplitter {
 extension String {
     fileprivate var isNumeral: Bool { allSatisfy { $0.isNumber || "〇一二三四五六七八九十百千万億兆数何".contains($0) } }
 }
+
+extension [[Word]] {
+    /// 各文節が終わる位置（読みの文字数）
+    var readingEnds: [Int] {
+        var at = 0
+        return map { clause in
+            at += clause.reading.count
+            return at
+        }
+    }
+
+    /// 各文節が始まる位置（読みの文字数）
+    var readingStarts: [Int] { [0] + readingEnds.dropLast() }
+}

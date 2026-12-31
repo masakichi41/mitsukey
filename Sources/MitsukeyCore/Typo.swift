@@ -23,12 +23,7 @@ public enum Typo {
 
     /// 最後の2文節を優先し、区切りが合わなければ直した箇所の文節から始める
     static func row(_ fix: Fix, clauses: [[Word]]) -> (start: Int, row: Choice)? {
-        var starts: [Int] = []
-        var at = 0
-        for c in clauses {
-            starts.append(at)
-            at += c.reading.count
-        }
+        let starts = clauses.readingStarts
         for p in [starts.suffix(2).first ?? 0] + starts.reversed() + [0] {
             if let r = row(fix, from: p) { return (p, r) }
         }

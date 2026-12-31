@@ -3,14 +3,8 @@ extension Session {
 
     var lastClauseStart: Int {
         guard let l = live, let top = l.candidates.first else { return 0 }
-        var at = 0
-        var start = 0
         let end = min(buffer.kana.count, l.reading.count)
-        for c in ClauseSplitter.split(top.words) where at < end {
-            start = at
-            at += c.reading.count
-        }
-        return start
+        return ClauseSplitter.split(top.words).readingStarts.last { $0 < end } ?? 0
     }
 
     /// 最後の文節だけをかなに戻す（1回目の esc）

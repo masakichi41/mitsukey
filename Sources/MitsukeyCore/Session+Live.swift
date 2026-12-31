@@ -104,12 +104,7 @@ extension Session {
         // 登録語の読みの途中で文節を切り離すと、登録語に変換できなくなる
         guard !options.registered.contains(where: { $0.hasPrefix(l.reading) }) else { return [] }
         let clauses = ClauseSplitter.split(top.words)
-        var ends: [Int] = []
-        var at = 0
-        for c in clauses {
-            at += c.reading.count
-            ends.append(at)
-        }
+        let ends = clauses.readingEnds
         // 漢字を表示している最後の文節までを変換済みと数える
         let settled = shown.last.flatMap { u in ends.firstIndex { $0 >= u.end } }.map { $0 + 1 } ?? 0
         // 「することに」のようなかなの文節も、次の文節が続いていれば数に含める
