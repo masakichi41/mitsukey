@@ -162,6 +162,8 @@ extension Session {
         pendingSelection = nil
         committed = []
         startRun()
+        // 次の文で同じローマ字を入力したときに、かなに戻した語として扱わない
+        kanaKeys = ""
         isConverting = false
         insertsAfterFocus = false
         segments = []
