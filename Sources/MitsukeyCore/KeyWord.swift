@@ -8,7 +8,7 @@ public struct KeyWord: Sendable, Equatable, Codable {
     }
 
     /// 「Tシャツ」や、入力途中の「しk」も含む
-    var isLatin: Bool { surface.contains { $0.isASCII && $0.isLetter } }
+    var isLatin: Bool { surface.contains(where: \.isLatinLetter) }
     private var isWord: Bool { surface.allSatisfy(\.isASCII) }
     /// つづりのまま入力した英単語（konthinyu- から変換した continue は含まない）
     var isSpelled: Bool { isLatin && surface.lowercased().filter(\.isLetter) == keys.lowercased().filter(\.isLetter) }

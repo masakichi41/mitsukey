@@ -47,11 +47,3 @@ enum Aligner {
         return nil
     }
 }
-
-extension Character {
-    fileprivate var v: UInt32 { unicodeScalars.first!.value }
-    var isHiraganaLetter: Bool { (0x3041...0x3096).contains(v) }
-    var isKatakanaLetter: Bool { (0x30A1...0x30F6).contains(v) }
-    var isKatakanaLike: Bool { isKatakanaLetter || self == "ー" }
-    var hiragana: Character { isKatakanaLetter ? Character(Unicode.Scalar(v - 0x60)!) : self }
-}

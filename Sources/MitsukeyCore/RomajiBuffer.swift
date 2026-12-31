@@ -158,7 +158,7 @@ public struct RomajiBuffer: Sendable, Equatable {
         }
     }
 
-    var isAtLetter: Bool { (before.last ?? after.first)?.kana.allSatisfy { $0.isASCII && $0.isLetter } == true }
+    var isAtLetter: Bool { (before.last ?? after.first)?.kana.allSatisfy(\.isLatinLetter) == true }
 
     var isHalfTyped: Bool { elements.allSatisfy(\.isStray) && RomajiTable.prefixes.contains(typed) }
 

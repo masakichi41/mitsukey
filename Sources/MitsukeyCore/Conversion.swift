@@ -13,17 +13,6 @@ public struct Word: Sendable, Equatable, Codable, Hashable {
     var withOtherDigits: Word { Word(String(surface.map { $0.isNumber ? $0.withOtherWidth : $0 }), reading) }
 }
 
-extension Character {
-    fileprivate var withOtherWidth: Character {
-        guard let v = unicodeScalars.first?.value, unicodeScalars.count == 1, !isLetter else { return self }
-        switch v {
-        case 0x21...0x7E: return Character(Unicode.Scalar(v + 0xFEE0)!)
-        case 0xFF01...0xFF5E: return Character(Unicode.Scalar(v - 0xFEE0)!)
-        default: return self
-        }
-    }
-}
-
 extension [Word] {
     /// 変換エンジンは数字と記号を半角で返すことがあるため、入力時の幅に戻す
     /// 「3+4」のように英数字の直後にある記号は対象外
