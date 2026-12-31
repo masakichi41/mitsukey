@@ -5,12 +5,11 @@ import MitsukeyCore
 final class KeyRecorder {
     enum Outcome {
         case pressed(Shortcut)
-        case refused(Shortcut.Refusal)
+        case refused
         /// macOS のショートカットと重複しているが、🌐 キーとの組み合わせと区別できない場合がある
         case taken(Shortcut)
         /// 修飾キーだけが届いた場合で、macOS かほかのアプリがキーを使用しているとみられる
-        /// 値は、同じ修飾キーを使う macOS のショートカット
-        case missing([Shortcut])
+        case missing
         /// 修飾キーなしの return、delete、esc で、キーボードだけで操作を完了できるようにする
         case confirmed, cleared, cancelled
     }
@@ -36,11 +35,11 @@ final class KeyRecorder {
                 }
                 switch Shortcut.read(KeyPress(code: e.keyCode, flags)) {
                 case .success(let s): done(SystemShortcuts.all.contains(s) ? .taken(s) : .pressed(s))
-                case .failure(let r): done(.refused(r))
+                case .failure: done(.refused)
                 }
             } else if flags.isEmpty {
                 if held.contains(.control) || held.contains(.option) {
-                    done(.missing(SystemShortcuts.all.filter { $0.flags == self.held }))
+                    done(.missing)
                 }
                 held = []
             } else {
@@ -62,14 +61,9 @@ extension Shortcut {
         function != nil
             || ["left", "right", "up", "down", "home", "end", "pageup", "pagedown", "forwarddelete"].contains(name)
     }
-    fileprivate var flags: NSEvent.ModifierFlags {
-        [control ? .control : [], option ? .option : [], shift ? .shift : []]
-    }
 }
 
 extension KeyPress {
-    init(_ e: NSEvent) { self.init(code: e.keyCode, e.modifierFlags) }
-
     fileprivate init(code: UInt16, _ m: NSEvent.ModifierFlags) {
         self.init(
             code: code, shift: m.contains(.shift), control: m.contains(.control), option: m.contains(.option),

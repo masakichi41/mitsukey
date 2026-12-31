@@ -2,21 +2,17 @@ import Foundation
 import MitsukeyCore
 
 extension ReadingModel {
-    /// 確率が sure 以上の続きは長さごとに1つしかないため、最も確率の高い文字だけをたどる
+    /// 確率が minimumProbability 以上の続きは長さごとに1つしかないため、
+    /// 最も確率の高い文字だけをたどる
     /// isWanted が false になったら、変換を待たせないよう中断する
-    func guess(
-        after reading: String, context: String, sure: Double = Prediction.minimumProbability,
-        isWanted: () -> Bool = { true }
-    )
-        -> Prediction.Guess?
-    {
+    func guess(after reading: String, context: String, isWanted: () -> Bool) -> Prediction.Guess? {
         guard stats(reading: reading, context: context) != nil else { return nil }
         var g = Prediction.Guess()
         var sum = 0.0
         var extra = 0
         while !reading.isEmpty, let next = likeliest(isTyped: g.text.isEmpty) {
             sum += next.logp
-            if extra == 0, exp(sum) >= sure { g.odds.append(exp(sum)) } else { extra += 1 }
+            if extra == 0, exp(sum) >= Prediction.minimumProbability { g.odds.append(exp(sum)) } else { extra += 1 }
             // 表示できない短い予測は先読みしない
             if extra == 1, !g.isLong { break }
             g.text.append(next.kana)

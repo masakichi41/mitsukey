@@ -43,7 +43,6 @@ let engine = Engine(models: [bundled, support.appendingPathComponent("Models")],
         reply(.done)
     // テスト用
     case .fault(.crash): abort()
-    case .fault(.hang): Thread.sleep(forTimeInterval: 60)
     }
 }
 

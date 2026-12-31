@@ -26,9 +26,9 @@ public enum Request: Sendable, Codable {
     case forgetLearning
     case fault(Fault)
 
-    /// 変換エンジンのクラッシュやハングからの復帰を、--check-engine で確認するために使う
+    /// 変換エンジンの異常終了からの復帰を、--check-engine で確認するために使う
     /// XPC サービスは IME 本体に同梱しているため、ほかのアプリからは送信できない
-    public enum Fault: String, Sendable, Codable { case crash, hang }
+    public enum Fault: String, Sendable, Codable { case crash }
 }
 
 public enum Reply: Sendable, Codable {

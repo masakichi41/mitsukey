@@ -4,22 +4,30 @@ import MitsukeyCore
 
 /// 入力メニューと設定アプリで共有する、オンとオフの設定
 public struct Switch: Sendable {
-    public let key, title: String
+    public let key: String
+    /// 入力メニューと設定アプリに表示する名前で、別の文言で表示する設定は持たない
+    public let title: String
     let initial: Bool
     /// 旧設定名で、新しい名前の値が未設定の場合に引き継ぐ
-    var former: String?
+    let former: String?
+
+    init(key: String, title: String = "", initial: Bool, former: String? = nil) {
+        (self.key, self.title, self.initial, self.former) = (key, title, initial, former)
+    }
 
     public static let predicts = Switch(key: "predicts", title: "予測変換", initial: true, former: "suggests")
     public static let fixesTypos = Switch(key: "fixesTypos", title: "タイプミスを修正", initial: true, former: "suggests")
     public static let showsNotes = Switch(key: "showsNotes", title: "辞書を表示", initial: true)
     public static let showsEmoji = Switch(key: "showsEmoji", title: "絵文字", initial: true)
-    public static let usesDictionary = Switch(key: "usesDictionary", title: "Appleのユーザ辞書を使う", initial: true)
+    /// Apple のユーザ辞書の語を変換に使う
+    public static let usesDictionary = Switch(key: "usesDictionary", initial: true)
     public static let fullWidthDigits = Switch(key: "fullWidthDigits", title: "数字を全角入力", initial: false)
-    public static let digitsFromApple = Switch(key: "digitsFromApple", title: "数字にAppleの設定を使用", initial: true)
-    public static let punctuationFromApple = Switch(
-        key: "punctuationFromApple", title: "句読点にAppleの設定を使用", initial: true)
-    /// 変換学習を無効にする
-    public static let isPrivate = Switch(key: "isPrivate", title: "プライベートモード", initial: false)
+    /// 数字の全角と半角を、Apple 日本語入力の設定に合わせる
+    public static let digitsFromApple = Switch(key: "digitsFromApple", initial: true)
+    /// 句読点の種類を、Apple 日本語入力の設定に合わせる
+    public static let punctuationFromApple = Switch(key: "punctuationFromApple", initial: true)
+    /// 変換学習を無効にする（画面には、逆の意味の「変換学習」として表示する）
+    public static let isPrivate = Switch(key: "isPrivate", initial: false)
     public static let checksForUpdates = Switch(key: "checksForUpdates", title: "アップデートを自動で確認", initial: true)
     /// 選択中の文節を区別して表示しないアプリ（Ghostty など）向け
     public static let marksClause = Switch(key: "marksClause", title: "文節の背景色", initial: true)

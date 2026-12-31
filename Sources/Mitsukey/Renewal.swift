@@ -9,7 +9,6 @@ final class Renewal {
     static let shared = Renewal()
     private var pendingExit: Updates.Reason?
     private var isLeaving = false
-    private var timers: [Timer] = []
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "update")
 
     func start() {
@@ -83,6 +82,5 @@ final class Renewal {
         }
         t.tolerance = interval / 10
         RunLoop.main.add(t, forMode: .common)
-        timers.append(t)
     }
 }

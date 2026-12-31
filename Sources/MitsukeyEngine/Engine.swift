@@ -48,7 +48,7 @@ public final class Engine: @unchecked Sendable {
     }
 
     public func configure(
-        kind: EngineKind, words: [UserWord], learns: Bool, showsEmoji: Bool = true, usesWords: Bool = true,
+        kind: EngineKind, words: [UserWord], learns: Bool, showsEmoji: Bool, usesWords: Bool,
         completion: @escaping @Sendable (Bool) -> Void
     ) {
         let changed = state.withLock { s -> Bool in
