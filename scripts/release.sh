@@ -30,6 +30,11 @@ NOTARY=()
 step() { printf '\n== %s\n' "$1"; }
 stop() { printf '\n中止しました: %s\n' "$1"; shift; for l in "$@"; do printf '  %s\n' "$l"; done; exit 1; }
 value() { plutil -extract "$1" raw "$2"; }
+# 「署名が無効になる」などの出力は、失敗したときだけ表示する
+quiet() {
+  local out
+  out=$("$@" 2>&1) || stop "失敗しました: $*" "$out"
+}
 
 ID=$(value CFBundleIdentifier App/Info.plist) VERSION=$(value CFBundleShortVersionString App/Info.plist)
 # 例: https://github.com/<所有者>/<リポジトリ>/releases/latest/download/appcast.xml
@@ -52,7 +57,6 @@ if [ -n "$SIGN_APP" ]; then
 fi
 
 step "ビルド"
-scripts/build-engine.sh
 scripts/build.sh
 mkdir -p "$OUT/root" "$OUT/applications"
 rsync -a --delete ".build/app/$NAME.app/" "$APP/"
@@ -66,7 +70,10 @@ SUMS=$PWD/scripts/models.sha256
   "reading.gguf: https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf の ggml-model-Q5_K_M.gguf" \
   "モデルを新しくするときは、scripts/models.sha256 とライセンスの表記も更新してください"
 awk '{ print $2 }' "$SUMS" | rsync -a --files-from=- "$MODELS/" "$XPC/Resources/Models/"
-for c in $(cargo tree --manifest-path engine/Cargo.toml -e normal,no-proc-macro --prefix none --format '{p}' | cut -d' ' -f1 | sort -u | grep -v -e '^mitsukey-' -e '^mitsume-'); do
+# for の中で実行すると、失敗しても一覧が空のまま検査を通過する
+CRATES=$(cargo tree --manifest-path engine/Cargo.toml -e normal,no-proc-macro --prefix none --format '{p}' | cut -d' ' -f1 | sort -u | grep -v -e '^mitsukey-' -e '^mitsume-') || CRATES=
+[ -n "$CRATES" ] || stop "Rust のクレートの一覧を取得できません" "cargo tree --manifest-path engine/Cargo.toml の出力を確認してください"
+for c in $CRATES; do
   grep -qE "^([^ ].*, )?$c(,|\$)" licenses/MIT.txt || stop "Rust のクレート $c の著作権表示がありません" "licenses/MIT.txt に追加してください"
 done
 
@@ -78,7 +85,8 @@ BAD=$(xcrun objdump -d --no-show-raw-insn --mattr=+all "$XPC/Frameworks/libmitsu
 # クラッシュログの解析用に dSYM を保存し、配布物からはデバッグ情報とビルド環境のパスを削除する
 mkdir -p "$OUT/dSYM"
 rsync -a --delete ".build/release/$NAME.dSYM" .build/release/MitsukeyEngineService.dSYM .build/release/MitsukeySettings.dSYM .build/release/MitsukeyUpdater.dSYM "$OUT/dSYM/"
-strip -S "$APP/Contents/MacOS/$NAME" "$SETTINGS/Contents/MacOS/MitsukeySettings" "$UPDATER/Contents/MacOS/MitsukeyUpdater" "$OPENER/Contents/MacOS/MitsukeySettingsOpener" "$XPC/MacOS/MitsukeyEngineService" "$XPC/Frameworks/libmitsukey_engine.dylib" 2>/dev/null
+quiet strip -S "$APP/Contents/MacOS/$NAME" "$SETTINGS/Contents/MacOS/MitsukeySettings" "$UPDATER/Contents/MacOS/MitsukeyUpdater" "$OPENER/Contents/MacOS/MitsukeySettingsOpener" \
+  "$XPC/MacOS/MitsukeyEngineService" "$XPC/Frameworks/libmitsukey_engine.dylib"
 FOUND=$(grep -rlaF "$HOME" "$APP" "$OPENER" || true)
 [ -z "$FOUND" ] || stop "ビルド環境のパス（${HOME}）が残っています" "$FOUND" "scripts/build-engine.sh で再ビルドしてください"
 # アップデーター以外に、通信用のライブラリを使う実行ファイルがないか確認する
@@ -121,7 +129,7 @@ sign "$OPENER"
 codesign --verify --strict --deep "$APP" "$OPENER"
 if [ "$SIGN_APP" != - ]; then
   # 発行者が OU=G2 でない証明書は、2027年2月1日以降使えない
-  codesign -d --extract-certificates="$OUT/cert" "$APP" 2>/dev/null
+  quiet codesign -d --extract-certificates="$OUT/cert" "$APP"
   UNTIL=$(LC_ALL=C date -j -u -f '%b %e %T %Y %Z' "$(openssl x509 -inform DER -in "$OUT/cert0" -noout -enddate | cut -d= -f2)" +%s)
   LEFT=$(((UNTIL - $(date +%s)) / 86400))
   echo "証明書の期限: $(date -j -r "$UNTIL" +%Y-%m-%d)（残り $LEFT 日）"
@@ -176,6 +184,8 @@ elif [ -n "$KEY" ]; then
   cp -c "$ZIP" "$LIST/"
   # アップデートの確認画面に、変更点として表示する
   awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on && NF' "$CHANGES" > "$LIST/$NAME-$VERSION.md"
+  # 新しい順に並べるために ls を使う（ファイル名に空白は含まれない）
+  # shellcheck disable=SC2045
   for z in $(ls -t release/*/upload/"$NAME"-*.zip 2>/dev/null | head -5); do cp -c "$z" "$LIST/"; done
   "$TOOLS/generate_appcast" ${MITSUKEY_ED_KEY:+--ed-key-file "$MITSUKEY_ED_KEY"} --maximum-versions 1 --embed-release-notes \
     --download-url-prefix "$BASE/download/v$VERSION/" --full-release-notes-url "$BASE/tag/v$VERSION" "$LIST" || stop "アップデートのフィードを生成できません" "上の出力を確認してください"

@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # ワークフローで使うアクションは SHA で固定しているため、更新はここから受け取る
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
