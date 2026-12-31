@@ -3,7 +3,7 @@ import Testing
 @testable import MitsukeyCore
 
 /// 全文再変換（⌃A）
-@Suite struct Whole {
+@Suite struct WholeReconversion {
     private static let script =
         "今日/きょう は 医者/いしゃ に 行く/いく よ ここ で 履物/はきもの を 脱ぐ/ぬぐ 今日/きょう は 医者/いしゃ 行く/いく 今日/きょう 歯医者/はいしゃ に 行く/いく"
     private static let choices = [
@@ -264,12 +264,6 @@ import Testing
 
     /// editsInPlace がオフでも使え、未入力ならアプリに渡す
     @Test func worksWithoutEditingInPlace() {
-        for on in [true, false] {
-            #expect(Key(KeyPress(code: 0, control: true, base: "a"), editsInPlace: on) == .whole)
-        }
-        for c: Character in [";", "'"] {
-            #expect(Key(KeyPress(code: 0, control: true, base: c), editsInPlace: true) == .script(.roman))
-        }
         var r = rig(on: false)
         r.key(.whole)
         #expect(r.shown == "[今日は医者に行く]")

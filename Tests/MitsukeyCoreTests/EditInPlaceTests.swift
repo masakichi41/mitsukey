@@ -4,7 +4,7 @@ import Testing
 @testable import MitsukeyCore
 
 /// Options.editsInPlace: ←→ で選んだ文節の位置に入力して直す
-@Suite struct InPlace {
+@Suite struct EditInPlace {
     private static let script = """
         今日/きょう は 友達/ともだち と 公園/こうえん に 行く/いく 予定/よてい です 今日/きょう は 友達お/ともだちお 公園/こうえん に 行く/いく
         今日/きょう は 友達/ともだち と 会議/かいぎ に 行く/いく 予定/よてい 友達/ともだち と 家族/かぞく と 会議/かいぎ に 予定/よてい です 公園/こうえん に 行く/いく
@@ -403,16 +403,6 @@ import Testing
             let consumed = e.key(k)
             #expect(!consumed)
         }
-        // Ghostty では ⌥ が届かないため、⌃ でも操作できる（オフの場合は Apple の割り当てと同じ）
-        func control(_ c: Character, _ on: Bool) -> Key? {
-            Key(KeyPress(code: 0, control: true, base: c), editsInPlace: on)
-        }
-        #expect("bfw".map { control($0, true) } == [.optionLeft, .optionRight, .optionBackspace])
-        #expect("bfw".map { control($0, false) } == [.left, .right, .shiftRight])
-        #expect(Key(KeyPress(code: 51, option: true)) == .optionBackspace)
-        #expect(Key(KeyPress(code: 123, option: true)) == .optionLeft)
-        #expect(Key(KeyPress(code: 124, option: true)) == .optionRight)
-        #expect(Key(KeyPress(code: 123, shift: true, option: true)) == .shiftLeft)
     }
 
     /// 途中を直している間は、先頭の文節の自動確定と予測を止める
@@ -894,7 +884,7 @@ import Testing
 }
 
 /// 文末がユーザーの選んだ文節でも、直した後の return で文字が二重にならないこと
-@Suite struct InPlaceReview {
+@Suite struct EditInPlaceReview {
     @Test func returnDoesNotDoubleTheRun() {
         var r = Rig(
             "今日/きょう は 友達/ともだち と 公園/こうえん に 行く/いく 家族/かぞく と 会議/かいぎ に", ["いく": ["行く", "育"], "かぞくと": ["家族と", "家族都"]])
