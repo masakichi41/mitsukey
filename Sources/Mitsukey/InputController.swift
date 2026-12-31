@@ -38,7 +38,9 @@ final class InputController: IMKInputController {
         composer.learn = { [weak self] in if self?.app != Self.settings { learn($0, $1) } }
     }
 
-    /// 画面なしの再生（Replay.swift）で使う差し替え先
+    // MARK: 開発用の再生（--replay、DevTools/Replay.swift）
+
+    /// 画面とアプリの代わりになる差し替え先で、入力ソースとして動作するときは nil のまま使わない
     private var popupLog: ((Popup?) -> Void)?
     private var replayClient: (any IMKTextInput & NSObjectProtocol)?
     override func client() -> (any IMKTextInput & NSObjectProtocol)! { replayClient ?? super.client() }
