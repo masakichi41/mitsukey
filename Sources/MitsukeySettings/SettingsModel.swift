@@ -77,11 +77,14 @@ import MitsukeyLink
         panel.begin { [events, tally] r in
             guard r == .OK, let url = panel.url else { return }
             let engine = EngineKind.current(in: IME.store)
-            do {
-                try Diagnostics.make(
-                    name: IME.name, version: IME.version, engine: engine, events: events, tally: tally
-                ).write(to: url)
-            } catch { self.failure = error.localizedDescription }
+            let data = Diagnostics.make(
+                name: IME.name, version: IME.version, engine: engine, events: events, tally: tally)
+            // 作成に失敗すると空になるため、空のファイルを書き出さない
+            guard !data.isEmpty else {
+                self.failure = "診断情報を作成できませんでした"
+                return
+            }
+            do { try data.write(to: url) } catch { self.failure = error.localizedDescription }
         }
     }
 

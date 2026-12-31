@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import os
 
 /// 変換の遅延と変換エンジンの停止の記録で、入力した文字、読み、アプリ名は含めない
 public struct HealthEvent: Sendable, Equatable {
@@ -190,8 +191,10 @@ public final class HealthLog: @unchecked Sendable {
     private func save() {
         events = Array(
             events.filter { $0.date.timeIntervalSinceNow > -Self.maximumAgeInDays * 86_400 }.suffix(Self.maximumEvents))
-        try? SupportFolder.write(
-            events.map(\.text).joined(separator: "\n") + "\n", to: folder.appending(path: Self.name))
+        do {
+            try SupportFolder.write(
+                events.map(\.text).joined(separator: "\n") + "\n", to: folder.appending(path: Self.name))
+        } catch { Logger(category: "health").error("稼働記録を保存できません \(error, privacy: .public)") }
     }
 
     /// テスト用

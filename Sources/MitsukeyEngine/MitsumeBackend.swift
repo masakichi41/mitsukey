@@ -1,6 +1,11 @@
 import CMitsukeyNative
 import Foundation
 import MitsukeyCore
+import MitsukeyLink
+import os
+
+/// 入力内容は記録しない
+private let log = Logger(category: "backend")
 
 /// スレッドセーフではないため、1つのキューから呼ぶ
 final class MitsumeBackend {
@@ -17,7 +22,10 @@ final class MitsumeBackend {
     private func take(_ p: UnsafeMutablePointer<CChar>?) -> Any? {
         guard let p else { return nil }
         defer { mitsukey_engine_free_string(p) }
-        return try? JSONSerialization.jsonObject(with: Data(bytes: p, count: strlen(p)))
+        do { return try JSONSerialization.jsonObject(with: Data(bytes: p, count: strlen(p))) } catch {
+            log.error("変換エンジンの応答を解釈できません")
+            return nil
+        }
     }
 
     /// value は [[表記, 開始, 終了], …]
@@ -115,7 +123,9 @@ final class MitsumeBackend {
 
     func showEmoji(_ on: Bool) { mitsukey_engine_show_emoji(engine, on) }
     func loadLearning(_ directory: URL) { mitsukey_engine_load_learning(engine, directory.path) }
-    func saveLearning(_ directory: URL) { _ = mitsukey_engine_save_learning(engine, directory.path) }
+    func saveLearning(_ directory: URL) {
+        if !mitsukey_engine_save_learning(engine, directory.path) { log.error("変換学習を保存できません") }
+    }
     /// 復元に使うデータを返す（学習していなければ空）
     func forget(_ w: Word) -> String {
         guard let p = mitsukey_engine_forget(engine, w.reading, w.surface) else { return "" }

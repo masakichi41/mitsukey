@@ -191,7 +191,9 @@ public final class TallyLog: @unchecked Sendable {
         all.merge(new)
         all.prune(now: Date())
         book = all
-        try? SupportFolder.write(all.text, to: folder.appending(path: Self.name))
+        do { try SupportFolder.write(all.text, to: folder.appending(path: Self.name)) } catch {
+            Logger(category: "health").error("変換の集計を保存できません \(error, privacy: .public)")
+        }
     }
 
     /// 未保存の分も含む合計で、確認ツールとテストで使う

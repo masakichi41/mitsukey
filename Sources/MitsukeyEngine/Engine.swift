@@ -38,7 +38,9 @@ public final class Engine: @unchecked Sendable {
     public init(models: [URL], learning: URL) {
         self.models = models
         self.learning = learning
-        try? SupportFolder.create(learning)
+        do { try SupportFolder.create(learning) } catch {
+            Logger(category: "backend").error("変換学習のフォルダを作成できません \(error, privacy: .public)")
+        }
     }
 
     private func model(_ name: String) -> URL {
