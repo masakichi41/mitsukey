@@ -518,6 +518,140 @@ extension Session {
         startRun()
     }
 
+    mutating func move(to i: Int) -> [Effect] {
+        if options.editsInPlace {
+            if i > focus, isAtLast { return returnToEnd() }
+            insertsAfterFocus = true
+        }
+        let i = min(max(0, i), segments.count - 1)
+        let isMoving = i != focus
+        segments = segments.map(\.asTyped)
+        // 末尾をまとめて置き換えた後や移動先がない場合は、候補を閉じるだけにする
+        if list != nil, !replacedSegments.isEmpty || changing != nil && !isMoving {
+            focus = i
+            list = nil
+            replacedSegments = []
+            changing = nil
+            return []
+        }
+        guard isMoving else { return [] }
+        focus = i
+        list = nil
+        replacedSegments = []
+        changing = nil
+        return showCandidates()
+    }
+
+    /// 端で止まり、スペースだけは末尾から先頭に戻る（Apple の日本語入力と同じ）
+    mutating func step(_ d: Int, wraps: Bool = false) -> [Effect] {
+        if list == nil {
+            guard listOfFocus() != nil else {
+                let asks = askList(segments[focus].reading, left: leftOfFocus)
+                return asks + startWait(.step(d))
+            }
+            _ = showCandidates()
+        }
+        guard var l = list else { return [] }
+        let i = (l.selected ?? l.first - 1) + d
+        if !l.isFull, i >= (l.isSuggestion ? l.rows.count : l.first + l.visibleRows - 2) {
+            if l.isSuggestion {
+                // 残りの候補が届いていなければ動かず、次のキー入力で広げる
+                if replacedSegments.isEmpty, listOfFocus() == nil {
+                    return askList(segments[focus].reading, left: leftOfFocus)
+                }
+                l.rows = expanded(l)
+                l.isSuggestion = false
+            }
+            l.isFull = true
+        }
+        list = l
+        select(i < l.rows.count ? max(0, i) : wraps ? 0 : l.rows.count - 1)
+        return []
+    }
+
+    /// 残りの候補を追加する（末尾をまとめて置き換える場合は先頭の文節だけの候補）
+    func expanded(_ l: Popup) -> [Choice] {
+        if replacedSegments.isEmpty {
+            let seen = Set(l.rows[l.first...].map(\.text))
+            let all = listOfFocus()
+            return l.rows + (all?.rows.dropFirst(all!.first).filter { !seen.contains($0.text) } ?? [])
+        }
+        let first = replacedSegments[0]
+        let seen = [first.surface] + l.rows[l.first...].map(\.text)
+        let more =
+            spelledRows(first)
+            ?? {
+                let all =
+                    lists[Asked(reading: first.reading, left: leftOfFocus)]?.filter { !$0.isFirstClauseOnly } ?? []
+                return unique(
+                    all + [Choice(first.reading, first.reading), Choice(first.reading.katakana, first.reading)])
+            }()
+        return l.rows
+            + more.filter { !seen.contains($0.text) }.map {
+                var c = $0
+                c.isFirstClauseOnly = replacedSegments.count > 1
+                return c
+            }
+    }
+
+    mutating func select(_ i: Int) {
+        guard var l = list, l.rows.indices.contains(i) else { return }
+        l.select(i)
+        list = l
+        let c = l.rows[i]
+        guard !replacedSegments.isEmpty else {
+            let isWhole = c.words.reading == segments[focus].reading
+            // 予測の候補は、ほかの変換より優先して選んだものではないため選び直しに数えない
+            segments[focus].typedReading = isWhole ? nil : segments[focus].reading
+            segments[focus].words = c.words
+            segments[focus].isChosen = isWhole
+            segments[focus].isForgotten = c.scriptName != nil
+            segments[focus].isKept = !isWhole
+            return
+        }
+        let rest = segments.suffix(followingCount)
+        defer { segments += rest }
+        segments.removeSubrange(focus...)
+        if c.isFirstClauseOnly {
+            var first = replacedSegments[0]
+            first.words = c.words
+            first.isChosen = true
+            first.isForgotten = c.scriptName != nil
+            segments += [first] + replacedSegments.dropFirst()
+        } else {
+            var all = join(replacedSegments)
+            all.typedReading = all.words.reading
+            all.fixed = c.mark == .corrected ? fixedKeys : nil
+            all.words = c.words
+            all.isChosen = c.mark == .corrected || c.words.reading == all.typedReading
+            all.isForgotten = c.scriptName != nil
+            all.isKept = !all.isChosen
+            segments.append(all)
+        }
+    }
+
+    /// クリックした行を選ぶ
+    public mutating func choose(_ i: Int) -> [Effect] {
+        guard !isConverting, suggestion != nil else {
+            select(i)
+            return []
+        }
+        // サジェストウィンドウの行番号には、上に隠れた行が含まれない
+        let effects = remembering { $0.takeSuggestion() }
+        if let l = list, l.isSuggestion { select(l.first + i) }
+        return effects
+    }
+
+    mutating func choose(numbered n: Int) -> [Effect] {
+        guard let l = list, l.rows.indices.contains(l.top + n - 1) else { return [] }
+        select(l.top + n - 1)
+        // 選んだ候補を入力したものとして扱い、再び候補を開いたときに読みと表記がずれるのを防ぐ
+        list = nil
+        replacedSegments = []
+        segments = segments.map(\.asTyped)
+        return []
+    }
+
     // MARK: 文節の区切りの変更
 
     mutating func resize(_ d: Int) -> [Effect] {
