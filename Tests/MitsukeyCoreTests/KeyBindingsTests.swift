@@ -1,10 +1,12 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
 @testable import MitsukeyLink
 
 @Suite struct KeyBindingsTests {
+    private let temp = TempFolder()
     private func press(
         _ c: Character, control: Bool = true, option: Bool = false, shift: Bool = false, command: Bool = false
     ) -> KeyPress {
@@ -121,9 +123,7 @@ import Testing
 
     /// 壊れた値と重複した値は、割り当てなしにする
     @Test func survivesSaving() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let store = try #require(UserDefaults(suiteName: folder.appendingPathComponent("a").path))
+        let store = temp.defaults("a")
         var b = KeyBindings(store)
         #expect(b == KeyBindings())
         b[.whole] = "control+shift++"

@@ -1,5 +1,6 @@
 import Foundation
 import MitsukeyCore
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyLink
@@ -10,24 +11,19 @@ import Testing
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["MITSUKEY_PERF_TESTS"] != nil), .serialized)
 struct Performance {
     private let clock = ContinuousClock()
-    private func folder() -> URL {
-        FileManager.default.temporaryDirectory.appending(path: "mitsukey-test-\(UUID().uuidString)")
-    }
+    /// フォルダは、それぞれの記録が作る
+    private let temp = TempFolder(create: false)
 
     /// 記録はキー入力を処理するスレッドから追加するため、呼び出し側を待たせない
     @Test func healthLogReturnsAtOnce() {
-        let folder = folder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let log = HealthLog(folder)
+        let log = HealthLog(temp.url)
         let took = clock.measure { for _ in 0..<100 { log.add(.late, .medium) } }
         #expect(took < .milliseconds(20), "\(took)")
         log.finish()
     }
 
     @Test func tallyLogReturnsAtOnce() {
-        let folder = folder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let log = TallyLog(folder)
+        let log = TallyLog(temp.url)
         let took = clock.measure {
             for _ in 0..<1000 { log.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }
         }

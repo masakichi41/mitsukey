@@ -1,11 +1,13 @@
 import Foundation
 import MitsukeyCore
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyLink
 
 /// IME 本体と設定アプリが共有する設定
 @Suite struct PreferencesTests {
+    private let temp = TempFolder()
     /// キーの名前が変わると、ユーザーの設定が既定値に戻る
     @Test func keysAndInitialValuesStay() {
         #expect(
@@ -22,13 +24,10 @@ import Testing
     }
 
     @Test func readsWhatTheOtherSideWrote() throws {
-        // パスを指定すると、~/Library/Preferences に書き込まれない
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-        let name = folder.appendingPathComponent("a").path
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let store = try #require(UserDefaults(suiteName: name))
-        let other = try #require(UserDefaults(suiteName: name))
+        // 同じ場所を指す2つの UserDefaults（パスを指定すると、
+        // ~/Library/Preferences に書き込まれない）
+        let store = temp.defaults("a")
+        let other = temp.defaults("a")
         #expect(Switch.predicts.isOn(in: store) && !Switch.isPrivate.isOn(in: store))
         other.set(false, forKey: Switch.predicts.key)
         other.set(true, forKey: Switch.isPrivate.key)

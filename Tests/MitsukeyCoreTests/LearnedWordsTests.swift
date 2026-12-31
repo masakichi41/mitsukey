@@ -1,11 +1,13 @@
 import Foundation
 import MitsukeyCore
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyLink
 
 /// 設定アプリが、変換エンジンの保存ファイル（形式は engine/src/learned.rs）を読み込む
 @Suite struct LearnedWordsTests {
+    private let temp = TempFolder()
     private static let file = """
         # mitsume history 1
         はし\t橋\tword\t3\t1\t1000\t^\tをわ
@@ -66,7 +68,7 @@ import Testing
 
     /// 変換エンジンが別名で書いて置き換えたファイルを、検知して読み直す
     @Test @MainActor func followsTheFile() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
+        let folder = temp.file("Learning")
         let file = folder.appendingPathComponent("history.tsv")
         let new = folder.appendingPathComponent("history.new")
         // フォルダが無い状態からの監視と、削除後の再作成にも対応する
@@ -78,7 +80,7 @@ import Testing
             defer { if count == 5 { rename(folder.path, folder.path + "-old\(UUID().uuidString)") } }
             try Data(text.utf8).write(to: new)
             rename(new.path, file.path)
-            for _ in 0..<100 where learned.items.count != count { try await Task.sleep(for: .milliseconds(20)) }
+            await eventually { learned.items.count == count }
             #expect(learned.items.count == count)
         }
     }

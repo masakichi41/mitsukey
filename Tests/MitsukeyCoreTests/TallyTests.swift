@@ -1,10 +1,13 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyLink
 
 /// 変換の回数と速さの集計
 @Suite struct TallyTests {
+    /// フォルダは TallyLog が作る
+    private let temp = TempFolder(create: false)
     /// 時刻（ミリ秒）を指定して、依頼と応答を記録する
     private struct Clock {
         var waits = TallyWaits(), sum = Tally()
@@ -103,7 +106,7 @@ import Testing
 
     /// 終了前に保存して次の起動後に加算し、ファイルは一定の大きさに収める
     @Test func savesAndAdds() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "mitsukey-test-\(UUID().uuidString)")
+        let folder = temp.url
         let file = folder.appending(path: TallyLog.name)
         let first = TallyLog(folder)
         for _ in 0..<1000 { first.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }

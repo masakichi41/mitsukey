@@ -2,12 +2,6 @@ import Testing
 
 @testable import MitsukeyCore
 
-private func phrases(_ script: String) -> Phrases {
-    var p = Phrases()
-    p.add(Rig.words(script).map { Learned($0.surface, $0.reading, isChosen: false) })
-    return p
-}
-
 @Suite struct MixedCorrection {
     /// 訂正の候補を選んで ↑ で戻ると、英語まじりの元の表示に戻る
     @Test func fixOverEnglishMixedTextKeepsWhatWasShown() {

@@ -1,24 +1,10 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
 
 // Apple の日本語入力と同じキー操作で、同じ表示になることを確かめる（変換結果は台本で固定）
-
-private let park = "今日/きょう は 公園/こうえん に 行く/いく"
-private let parkLists = [
-    "こうえんにいく": ["公園に行く", "公演に行く", "公園にいく"], "こうえんに": ["公園に", "公演に", "講演に", "高遠に"],
-    "いく": ["行く", "逝く", "往く"], "きょうは": ["今日は", "京は"], "こうえんにい": ["公園にい"], "く": ["九", "区"], "こうえん": ["公園", "講演"],
-    "にいく": ["に行く"],
-]
-private let kikan = ["きかん": ["機関", "期間", "帰還", "既刊", "気管", "器官"]]
-/// 「公園に」の変換が不確かな状態
-private func doubtfulPark() -> Rig {
-    var r = Rig(park, parkLists)
-    r.others["きょうはこうえんにいく"] = [Rig.words("今日/きょう は 公演/こうえん に 行く/いく")]
-    r.type("kyouhakouennniiku")
-    return r
-}
 
 @Suite struct Choosing {
     /// Apple は最後の2文節をまとめて変えるが、不確かな文節だけを変える
@@ -720,9 +706,7 @@ private func doubtfulPark() -> Rig {
             let n = words.reading.count
             return j.decide(
                 [Candidate(words: words, score: 0)],
-                ReadingStats(
-                    next: .init(repeating: .init(end: 0, particle: 0, entropy: 0, best: 0), count: n),
-                    logp: .init(repeating: 0, count: n))
+                .flat(n)
             ).map(\.surface)
         }
         #expect(decide(0.9, [Word("クリック", "くりっく")]) == ["クリック"])
@@ -1271,11 +1255,7 @@ private func doubtfulPark() -> Rig {
     @Test func staleKatakanaIsNotCommitted() {
         var j = DisplayJudge()
         j.weights = .always(0.9)
-        func stats(_ n: Int) -> ReadingStats {
-            ReadingStats(
-                next: .init(repeating: .init(end: 0, particle: 0, entropy: 0, best: 0), count: n),
-                logp: .init(repeating: 0, count: n))
-        }
+        func stats(_ n: Int) -> ReadingStats { .flat(n) }
         #expect(
             j.decide([Candidate(words: [Word("イイ", "いい"), Word("手", "て")], score: 0)], stats(3)).map(\.surface) == [
                 "イイ", "手",
@@ -1599,11 +1579,7 @@ private func doubtfulPark() -> Rig {
             .space, .space, .shiftSpace, .enter, .tab, .left, .right, .up, .down, .shiftLeft, .shiftRight, .home, .end,
             .pageDown, .script(.katakana), .script(.hiragana),
         ]
-        var seed: UInt64 = 11
-        func next(_ n: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int(seed >> 33) % n
-        }
+        var dice = Dice(seed: 11)
         for round in 0..<600 {
             // カタカナにするだけの変換なら、ひらがなに戻して入力と比べられる
             var r = Rig()
@@ -1612,22 +1588,21 @@ private func doubtfulPark() -> Rig {
             r.english = ["issue": "issue", "google": "Google"]
             let hasEnglish = round % 3 == 0
             var typed = RomajiBuffer()
-            var out = ""
             func check(_ what: String) {
                 let now = (r.text + r.s.preedit.text).filter { $0 != "\u{3000}" && $0 != " " }
                     .lowercased().replacingOccurrences(of: "google", with: "ごおgぇ").replacingOccurrences(
                         of: "issue", with: "いっすえ"
                     ).typedBack
-                if now != out + typed.kana + typed.pending {
-                    Issue.record("\(round): \(what)\n  打った字 \(out + typed.kana + typed.pending)\n  いまの字 \(now)")
+                if now != typed.kana + typed.pending {
+                    Issue.record("\(round): \(what)\n  打った字 \(typed.kana + typed.pending)\n  いまの字 \(now)")
                 }
             }
             for _ in 0..<50 {
-                switch next(14) {
+                switch dice.roll(14) {
                 case 0...6:
                     let t =
-                        hasEnglish && typed.pending.isEmpty && next(5) == 0
-                        ? ["issue", "google"][next(2)] : syllables[next(syllables.count)]
+                        hasEnglish && typed.pending.isEmpty && dice.roll(5) == 0
+                        ? ["issue", "google"][dice.roll(2)] : syllables[dice.roll(syllables.count)]
                     r.type(t)
                     t.forEach { typed.insert($0) }
                 case 7...9:
@@ -1636,9 +1611,9 @@ private func doubtfulPark() -> Rig {
                         r.type("a")
                         typed.insert("a")
                     }
-                    r.key(moves[next(moves.count)])
+                    r.key(moves[dice.roll(moves.count)])
                 case 10: r.pause()
-                case 11: r.shuffleAndDrop(next)
+                case 11: r.shuffleAndDrop { dice.roll($0) }
                 case 12: r.expireWait()
                 default:
                     if !typed.pending.isEmpty {
@@ -1646,9 +1621,9 @@ private func doubtfulPark() -> Rig {
                         typed.insert("a")
                     }
                     // 再変換は、直前に確定した文の直後にカーソルがある場合だけ（実際の動作と同じ）
-                    if next(3) == 0 {
+                    if dice.roll(3) == 0 {
                         r.eisu()
-                    } else if next(3) == 0, let t = r.s.lastText, r.text.hasSuffix(t) {
+                    } else if dice.roll(3) == 0, let t = r.s.lastText, r.text.hasSuffix(t) {
                         r.run(r.s.reconvertLast())
                     }
                 }
@@ -1662,16 +1637,11 @@ private func doubtfulPark() -> Rig {
             r.eisu()
             check("最後")
             #expect(r.s.isEmpty)
-            out = ""
         }
     }
 
     @Test func randomKeysNeverBreak() {
-        var seed: UInt64 = 7
-        func next(_ n: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int(seed >> 33) % n
-        }
+        var dice = Dice(seed: 7)
         let others: [Key] = [
             .space, .shiftSpace, .enter, .tab, .escape, .backspace, .delete, .left, .right, .up, .down, .shiftLeft,
             .shiftRight, .pageUp, .pageDown, .home, .end, .script(.katakana), .script(.roman), .script(.hiragana),
@@ -1679,18 +1649,20 @@ private func doubtfulPark() -> Rig {
         ]
         for _ in 0..<300 {
             var r = Rig(park, parkLists)
-            r.isSlow = next(3) == 0
+            r.isSlow = dice.roll(3) == 0
             for _ in 0..<60 {
-                switch next(12) {
+                switch dice.roll(12) {
                 case 0...6:
                     r.type(
-                        String("aiueokstnhmyrwgAG1.,"[String.Index(utf16Offset: next(20), in: "aiueokstnhmyrwgAG1.,")]))
-                case 7...8: r.key(others[next(others.count)])
+                        String(
+                            "aiueokstnhmyrwgAG1.,"[String.Index(utf16Offset: dice.roll(20), in: "aiueokstnhmyrwgAG1.,")]
+                        ))
+                case 7...8: r.key(others[dice.roll(others.count)])
                 case 9: r.pause()
                 case 10:
                     r.answer()
-                    if next(4) == 0 { r.expireWait() }
-                default: if next(6) == 0 { r.eisu() } else if next(6) == 0 { r.run(r.s.reconvertLast()) }
+                    if dice.roll(4) == 0 { r.expireWait() }
+                default: if dice.roll(6) == 0 { r.eisu() } else if dice.roll(6) == 0 { r.run(r.s.reconvertLast()) }
                 }
                 let p = r.s.preedit
                 let n = p.text.utf16.count

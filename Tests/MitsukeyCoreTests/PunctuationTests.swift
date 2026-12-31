@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
@@ -6,6 +7,7 @@ import Testing
 
 /// 内部では「、。」のまま扱い、表示と確定する文字だけを変える
 @Suite struct PunctuationTests {
+    private let temp = TempFolder()
     private func rig(_ kind: Punctuation, _ sentence: String = "今日/きょう は 、 雨/あめ 。", _ lists: [String: [String]] = [:])
         -> Rig
     {
@@ -186,10 +188,8 @@ import Testing
 
     /// 未保存の項目は Apple の初期値（数字は全角、句読点は「、。」）、設定自体が無ければ半角にする
     @Test func followsApple() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let own = try #require(UserDefaults(suiteName: folder.appendingPathComponent("own").path))
-        let apple = try #require(UserDefaults(suiteName: folder.appendingPathComponent("apple").path))
+        let own = temp.defaults("own")
+        let apple = temp.defaults("apple")
         func now() -> (Bool, Punctuation) {
             let m = Marks(own, apple: apple)
             return (m.fullWidthDigits, m.punctuation)

@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
@@ -105,9 +106,7 @@ private struct FakeEngine {
         switch e {
         case .convert(let r, let left, _, _):
             let stats = probability.map { _ in
-                ReadingStats(
-                    next: .init(repeating: .init(end: 0, particle: 0, entropy: 0, best: 0), count: r.count),
-                    logp: .init(repeating: 0, count: r.count))
+                ReadingStats.flat(r.count)
             }
             // 2番目以降の候補とヒントは、どれか1語か全体をカタカナにし、変更箇所を散らす
             let best = words(r)
@@ -183,14 +182,6 @@ private struct FakeEngine {
     mutating func eisu() {
         run(s.prepareToCommit().effects)
         run(s.commitAll())
-    }
-}
-
-private struct Dice {
-    var seed: UInt64
-    mutating func roll(_ n: Int) -> Int {
-        seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return Int(seed >> 33) % n
     }
 }
 

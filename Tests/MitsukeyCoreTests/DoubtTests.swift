@@ -226,7 +226,6 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         r.pause()
         return r
     }
-    private let park = "今日/きょう は 公園/こうえん に 行く/いく"
 
     /// サジェストウィンドウの表示前と表示後で、スペースの結果が同じになること
     @Test func spaceTakesTheFirstRow() {

@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import SQLite3
 import Testing
 import notify
@@ -7,13 +8,13 @@ import notify
 
 /// システムのユーザ辞書と同じ形式の、テスト用の DB
 private final class Store {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-words-\(UUID().uuidString)")
+    private let temp = TempFolder()
+    var folder: URL { temp.url }
     var file: URL { folder.appendingPathComponent("TextReplacements.db") }
     private var db: OpaquePointer?
     private var time = 0
 
     init(_ words: [(String, String)] = [], table: String = "ZTEXTREPLACEMENTENTRY") {
-        try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         sqlite3_open(file.path, &db)
         run("PRAGMA journal_mode = WAL")
         run(
@@ -21,10 +22,7 @@ private final class Store {
         )
         words.forEach { add($0.0, $0.1) }
     }
-    deinit {
-        sqlite3_close(db)
-        try? FileManager.default.removeItem(at: folder)
-    }
+    deinit { sqlite3_close(db) }
 
     func run(_ sql: String) {
         let rc = sqlite3_exec(db, sql, nil, nil, nil)
@@ -169,10 +167,6 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
 
 /// ほかのテストやシステムの通知と混ざらないよう、通知名は毎回変える
 @Suite(.timeLimit(.minutes(2))) @MainActor struct WatchingUserDictionary {
-    private func wait(_ done: () -> Bool) async {
-        for _ in 0..<2000 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
-    }
-
     @Test func rereadsWhenTold() async {
         let s = Store([("あい", "藍")])
         let name = "dev.masakichi41.mitsukey.test.\(UUID().uuidString)"
@@ -180,7 +174,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [[String]] = []
         d.onUpdate = { seen.append(texts(d.words)!) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         #expect(seen == [["あい/藍"]])
 
         // 内容が同じなら通知しない
@@ -189,20 +183,20 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         #expect(seen.count == 1)
         s.add("うえ", "↑")
         notify_post(name)
-        await wait { seen.count == 2 }
+        await eventually { seen.count == 2 }
         s.run("UPDATE ZTEXTREPLACEMENTENTRY SET ZPHRASE = '愛' WHERE ZSHORTCUT = 'あい'")
         notify_post(name)
-        await wait { seen.count == 3 }
+        await eventually { seen.count == 3 }
         s.run("UPDATE ZTEXTREPLACEMENTENTRY SET ZWASDELETED = 1 WHERE ZSHORTCUT = 'うえ'")
         notify_post(name)
-        await wait { seen.count == 4 }
+        await eventually { seen.count == 4 }
         #expect(seen.dropFirst() == [["うえ/↑", "あい/藍"], ["うえ/↑", "あい/愛"], ["あい/愛"]])
         // 続けて届いた通知は、まとめて読み込む
         for i in 0..<20 {
             s.add("まとめて", "\(i)")
             notify_post(name)
         }
-        await wait { d.words.count == 21 }
+        await eventually { d.words.count == 21 }
         #expect(d.words.count == 21 && seen.count < 20)
     }
 
@@ -215,20 +209,20 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [DictionaryStatus] = []
         d.onStatusChange = { seen.append($0) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         let read = try #require(seen.last?.read)
         #expect(seen.last == DictionaryStatus(count: 2, read: read) && read.timeIntervalSinceNow > -60)
         try FileManager.default.moveItem(at: s.file, to: away)
         notify_post(name)
-        await wait { seen.last?.failure != nil }
+        await eventually { seen.last?.failure != nil }
         #expect(seen.last == DictionaryStatus(count: 2, read: read, failure: .missing) && d.words.count == 2)
         // 自動の再試行が終わった後も、retry() では読み直す
-        await wait { seen.count(where: { $0.failure != nil }) >= 7 }
+        await eventually { seen.count(where: { $0.failure != nil }) >= 7 }
         try FileManager.default.moveItem(at: away, to: s.file)
         try await Task.sleep(for: .milliseconds(100))
         #expect(seen.last?.failure == .missing)
         d.retry()
-        await wait { seen.last?.failure == nil }
+        await eventually { seen.last?.failure == nil }
         #expect(seen.last?.count == 2 && seen.last!.read! > read)
         // 保存する値に、登録語の内容を含めない
         for x in [seen[0], seen[1], DictionaryStatus()] {
@@ -247,11 +241,11 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [DictionaryStatus] = []
         d.onStatusChange = { seen.append($0) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         #expect(seen.last?.failure == .missing)
         try FileManager.default.moveItem(at: away, to: s.file)
         d.retry()
-        await wait { d.words.count == 1 }
+        await eventually { d.words.count == 1 }
         #expect(texts(d.words) == ["あい/藍"] && seen.count == 2)
     }
 
@@ -270,7 +264,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
             #expect(d.words.isEmpty && count == 0)
             try! FileManager.default.moveItem(at: away, to: s.file)
         }
-        await wait { count == 1 }
+        await eventually { count == 1 }
         #expect(texts(d.words) == ["あい/藍"])
         try FileManager.default.moveItem(at: s.file, to: away)
         notify_post(name)
@@ -297,11 +291,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         #expect(
             r.s.options.registered == plain.registered && r.s.options.listed == plain.listed
                 && r.s.options.latinWords == plain.latinWords)
-        func past(_ script: String) -> Phrases {
-            var p = Phrases()
-            p.add(Rig.words(script).map { Learned($0.surface, $0.reading, isChosen: false) })
-            return p
-        }
+        func past(_ script: String) -> Phrases { phrases(script) }
         for (script, isShown) in [
             ("明日/あした の 会議/かいぎ に 出る/でる", false), ("明日/あした の Mitsukey/mtっk を 使う/つかう", false),
             ("明日/あした の 会議/はなしあい に 出る/でる", true),

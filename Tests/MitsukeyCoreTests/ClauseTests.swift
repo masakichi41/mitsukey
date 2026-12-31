@@ -4,12 +4,7 @@ import Testing
 
 /// 文節の区切りは Apple の日本語入力に合わせる
 @Suite struct ClauseTests {
-    private static func words(_ s: String) -> [Word] {
-        s.split(separator: " ").map { w in
-            let p = w.split(separator: "/")
-            return Word(String(p[0]), String(p.last!))
-        }
-    }
+    private static func words(_ s: String) -> [Word] { Rig.words(s) }
 
     @Test(arguments: [
         // 名詞と「する」、「て」の後の動詞は区切り、「ている」は区切らない

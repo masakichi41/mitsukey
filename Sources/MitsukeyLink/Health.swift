@@ -160,6 +160,7 @@ public final class HealthLog: @unchecked Sendable {
     private let folder: URL
     private let clock: @Sendable () -> Date
     private let measure: @Sendable () -> MacLoad
+    private let lateDelay: Double
     private let queue = DispatchQueue(label: "mitsukey.health", qos: .utility)
     // 以下は queue の中だけで使う
     private var events: [HealthEvent] = [], isLoaded = false, isWaiting = false
@@ -168,11 +169,15 @@ public final class HealthLog: @unchecked Sendable {
         self.init(folder, now: { Date() }, measure: { MacLoad.measure() })
     }
 
-    /// テストでは、時刻と負荷の計測を差し替える
-    init(_ folder: URL, now: @escaping @Sendable () -> Date, measure: @escaping @Sendable () -> MacLoad) {
+    /// テストでは、時刻、負荷の計測、遅延をまとめて保存するまでの秒数を差し替える
+    init(
+        _ folder: URL, now: @escaping @Sendable () -> Date, measure: @escaping @Sendable () -> MacLoad,
+        lateDelay: Double = 2
+    ) {
         self.folder = folder
         clock = now
         self.measure = measure
+        self.lateDelay = lateDelay
     }
 
     public func add(_ kind: HealthEvent.Kind, _ engine: EngineKind) {
@@ -185,7 +190,7 @@ public final class HealthLog: @unchecked Sendable {
             events.append(HealthEvent(date: now, kind: kind, engine: engine, load: measure()))
             guard !isWaiting else { return }
             isWaiting = true
-            queue.asyncAfter(deadline: .now() + (kind == .late ? 2 : 0)) { [self] in
+            queue.asyncAfter(deadline: .now() + (kind == .late ? lateDelay : 0)) { [self] in
                 isWaiting = false
                 save()
             }

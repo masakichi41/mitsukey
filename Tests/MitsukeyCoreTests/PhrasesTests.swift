@@ -1,21 +1,10 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
 
-/// 書式: 来週/らいしゅう の
-private func learned(_ s: String) -> [Learned] {
-    s.split(separator: " ").map { w in
-        let p = w.split(separator: "/").map(String.init)
-        return Learned(p[0], p.last!, isChosen: false)
-    }
-}
 private let meeting = learned("明日/あした の 会議/かいぎ の 資料/しりょう を 送り/おくり ます")
-private func phrases(_ all: [Learned]...) -> Phrases {
-    var p = Phrases()
-    all.forEach { p.add($0) }
-    return p
-}
 
 /// 以前に確定した文からの予測
 @Suite struct Predicting {
@@ -278,7 +267,9 @@ private func phrases(_ all: [Learned]...) -> Phrases {
 
 /// 以前に確定した文は平文で保存するため、リセット時に残らないことを確かめる
 @MainActor @Suite(.timeLimit(.minutes(2))) struct PhraseSaving {
-    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-\(UUID().uuidString)")
+    private let temp = TempFolder()
+    /// PhraseStore が作るフォルダ
+    private var folder: URL { temp.file("Mitsukey") }
     private var file: URL { folder.appendingPathComponent("phrases.tsv") }
     private var saved: String? { try? String(contentsOf: file, encoding: .utf8) }
     private func mode(_ u: URL) -> Int? {
@@ -291,17 +282,13 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         return s
     }
     private var names: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted() }
-    private func wait(_ ok: () -> Bool) async {
-        for _ in 0..<200 where !ok() { try? await Task.sleep(for: .milliseconds(10)) }
-    }
     private func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
 
     @Test func savesPrivatelyAndReads() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store()
         s.add(meeting)
         #expect(saved == nil, "確定した瞬間には書かない")
-        await wait { saved != nil }
+        await eventually { saved != nil }
         #expect(mode(folder) == 0o700)
         #expect(mode(file) == 0o600)
         #expect(try! FileManager.default.contentsOfDirectory(atPath: folder.path) == ["phrases.tsv"])
@@ -310,14 +297,13 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         let t = store()
         let other = learned("確認/かくにん し ます")
         t.add(other)
-        await wait { t.phrases.all.count == 2 }
+        await eventually { t.phrases.all.count == 2 }
         #expect(t.phrases == phrases(meeting, other))
-        await wait { saved == t.phrases.text }
+        await eventually { saved == t.phrases.text }
         #expect(saved == t.phrases.text)
     }
 
     @Test func privateModeKeepsNothing() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store()
         s.learns = false
         s.add(meeting)
@@ -327,7 +313,6 @@ private func phrases(_ all: [Learned]...) -> Phrases {
     }
 
     @Test func flushesBeforePrivateMode() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store(delay: 60)
         await settle()
         s.add(meeting)
@@ -341,7 +326,6 @@ private func phrases(_ all: [Learned]...) -> Phrases {
     }
 
     @Test func savesWhileTypingGoesOn() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store(delay: 0.1)
         await settle()
         for _ in 0..<12 {
@@ -354,7 +338,6 @@ private func phrases(_ all: [Learned]...) -> Phrases {
     /// 読めないファイルは上書きせずに .broken へ退避し、
     /// 保存したファイルは常に 0600 にする（root は権限の無いファイルも読める）
     @Test(.enabled(if: getuid() != 0)) func keepsWhatItCannotRead() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let junk = Data([0xFF, 0xFE, 0x00, 0x09, 0x0A, 0x80])
         try! junk.write(to: file)
@@ -362,10 +345,10 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         let broken = file.appendingPathExtension("broken")
         FileManager.default.createFile(atPath: new.path, contents: Data(), attributes: [.posixPermissions: 0o644])
         let s = store()
-        await wait { names.contains("phrases.tsv.broken") }
+        await eventually { names.contains("phrases.tsv.broken") }
         #expect((try? Data(contentsOf: broken)) == junk)
         s.add(meeting)
-        await wait { saved != nil }
+        await eventually { saved != nil }
         #expect(saved == phrases(meeting).text)
         #expect(mode(file) == 0o600)
 
@@ -400,7 +383,6 @@ private func phrases(_ all: [Learned]...) -> Phrases {
 
     /// 同じ読みと表記を含む文だけを削除し、restore で並び順も保存内容も元に戻す
     @Test func forgetsPhrasesWithTheWord() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store()
         // 読み込みの完了前に依頼された場合は、完了後に行う
         s.forget(Word("無い", "ない"))
@@ -452,7 +434,6 @@ private func phrases(_ all: [Learned]...) -> Phrases {
 
     /// 保存前、保存後、読み込み中のどの時点で消しても、何も残らないこと
     @Test func resetErasesEverything() async {
-        defer { try? FileManager.default.removeItem(at: folder) }
         let s = store()
         await settle()
         s.add(meeting)
@@ -461,7 +442,7 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         await settle()
         #expect(names.isEmpty)
         s.add(meeting)
-        await wait { saved != nil }
+        await eventually { saved != nil }
         // 書き込み中にクラッシュして残ったファイルも削除する
         try! Data("書きかけ".utf8).write(to: file.appendingPathExtension("new"))
         let t = store()
@@ -472,7 +453,7 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         #expect(t.phrases == Phrases())
         // 消した後に確定した文は学習する
         t.add(meeting)
-        await wait { saved != nil }
+        await eventually { saved != nil }
         #expect(saved == phrases(meeting).text)
     }
 }

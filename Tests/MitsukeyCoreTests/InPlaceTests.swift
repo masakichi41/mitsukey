@@ -434,7 +434,7 @@ import Testing
         #expect(r.text + r.s.preedit.text == "今日は友達と家族と公園に行く予定")
         var p = Rig(Self.script)
         p.s.options.editsInPlace = true
-        p.s.phrases.add(Rig.words("家族/かぞく と 会議/かいぎ に").map { Learned($0.surface, $0.reading, isChosen: false) })
+        p.s.phrases.add(learned("家族/かぞく と 会議/かいぎ に"))
         p.type("kazokuto")
         p.pause()
         #expect(p.rows.contains("家族と会議に"))

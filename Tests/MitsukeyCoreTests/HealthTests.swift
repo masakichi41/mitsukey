@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
@@ -13,9 +14,7 @@ import Testing
         HealthEvent(
             date: now.addingTimeInterval(-ago), kind: kind, engine: engine, load: MacLoad([cpu, gpu, memory, heat])!)
     }
-    private func folder() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-    }
+    private let temp = TempFolder()
 
     @Test func tellsSlownessOnlyWhenItGoesOn() {
         #expect(Health.judge([], now: now) == .fine)
@@ -63,9 +62,8 @@ import Testing
 
     /// 連続した遅延は1秒に1件にまとめ、古い記録と上限を超えた分は削除する
     @Test func writesLittle() throws {
-        let folder = folder()
-        let file = folder.appending(path: HealthLog.name)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = temp.url
+        let file = temp.file(HealthLog.name)
         let quiet = MacLoad([1, 2, 1, 0])!
         let busy = MacLoad([42, 7, 2, 1])!
         let old =
@@ -86,7 +84,9 @@ import Testing
             measure: {
                 gate.wait()
                 return busy
-            })
+            },
+            // 保存は finish() で行い、テストの後に書き込まれないようにする
+            lateDelay: 86_400)
         for _ in 0..<100 { log.add(.late, .medium) }
         log.add(.crashed, .nano)
         #expect(try String(contentsOf: file, encoding: .utf8) == before)
@@ -139,8 +139,7 @@ import Testing
 
     /// クラッシュ記録のうち、入力した文字やユーザー名を含みうる項目を診断情報に入れない
     @Test func diagnosticsLeaveOutWhatWasTyped() throws {
-        let folder = folder()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = temp.url
         let typed = "ひみつの文章"
         let user = "/Users/hanako"
         let body: [String: Any] = [
