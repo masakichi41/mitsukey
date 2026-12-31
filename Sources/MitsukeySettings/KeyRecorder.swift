@@ -26,11 +26,11 @@ final class KeyRecorder {
             let flags = e.modifierFlags.intersection([.control, .option, .shift, .command])
             if e.type == .keyDown {
                 held = []
-                let bare: [Int: Outcome] = [
-                    kVK_Return: .confirmed, kVK_ANSI_KeypadEnter: .confirmed, kVK_Delete: .cleared,
-                    kVK_Escape: .cancelled,
+                let bare: [UInt16: Outcome] = [
+                    KeyCode.return: .confirmed, KeyCode.enter: .confirmed, KeyCode.delete: .cleared,
+                    KeyCode.escape: .cancelled,
                 ]
-                if flags.isEmpty, let o = bare[Int(e.keyCode)] {
+                if flags.isEmpty, let o = bare[e.keyCode] {
                     done(o)
                     return nil
                 }
