@@ -140,9 +140,9 @@ import Testing
         for w in ["iPhone", "eSIM", "macOS", "gitHub"] {
             var r = Rig()
             r.type(w)
-            #expect(r.shown == w)
+            #expect(r.shown == w, "\(w)")
             r.key(.enter)
-            #expect(r.inserted == [w])
+            #expect(r.inserted == [w], "\(w)")
         }
         // 日本語の後の大文字では、前の読みを英字にしない
         var r = Rig("新しい/あたらしい")

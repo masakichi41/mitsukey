@@ -121,7 +121,8 @@ import Testing
         r.type("kyouhaiitennkinanodetomodatitokouenndeasobu")
         #expect(!r.inserted.isEmpty)
         let isReady = r.s.prepareToCommit()
-        #expect(isReady.isReady && isReady.effects.isEmpty)
+        #expect(isReady.isReady)
+        #expect(isReady.effects.isEmpty)
         r.eisu()
         #expect(r.s.context.count == 40)
     }
@@ -189,7 +190,8 @@ import Testing
         r.isSlow = true
         r.type("kaigi")
         r.key(.space)
-        #expect(r.s.isWaiting && r.s.missed == 0)
+        #expect(r.s.isWaiting)
+        #expect(r.s.missed == 0)
         r.expireWait()
         #expect(r.s.missed == 1)
         // 変換結果が届いた後にタイマーが発火しても数えない

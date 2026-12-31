@@ -23,9 +23,8 @@ import Testing
         #expect(Health.judge(some, now: now) == .slow(.unknown))
         #expect(Health.judge(some, now: now.addingTimeInterval(Health.lateWindow + 1)) == .fine)
         // ほかのモデルでの遅延は数えない
-        #expect(
-            Health.judge(some, engine: .medium, now: now) == .fine
-                && Health.judge(some, engine: .nano, now: now) == .slow(.unknown))
+        #expect(Health.judge(some, engine: .medium, now: now) == .fine)
+        #expect(Health.judge(some, engine: .nano, now: now) == .slow(.unknown))
         // 散発的な遅延は、件数が多くても表示しない
         #expect(Health.judge((0..<30).map { event(.late, Double($0) * 3000) }, now: now) == .fine)
     }
@@ -33,12 +32,11 @@ import Testing
     /// 多くの遅延に当てはまる理由だけを表示する
     @Test func givesReasonsThatHold() {
         func reason(_ e: HealthEvent) -> Health { Health.judge([HealthEvent](repeating: e, count: 4), now: now) }
-        #expect(
-            reason(event(.late, 1, cpu: 100, memory: 4)) == .slow(.memory)
-                && reason(event(.late, 1, cpu: 100, heat: 3)) == .slow(.heat))
-        #expect(
-            reason(event(.late, 1, cpu: 95)) == .slow(.load) && reason(event(.late, 1, cpu: 50)) == .slow(.unknown)
-                && reason(event(.late, 1, cpu: 50, gpu: -1)) == .slow(.unknown))
+        #expect(reason(event(.late, 1, cpu: 100, memory: 4)) == .slow(.memory))
+        #expect(reason(event(.late, 1, cpu: 100, heat: 3)) == .slow(.heat))
+        #expect(reason(event(.late, 1, cpu: 95)) == .slow(.load))
+        #expect(reason(event(.late, 1, cpu: 50)) == .slow(.unknown))
+        #expect(reason(event(.late, 1, cpu: 50, gpu: -1)) == .slow(.unknown))
         let mixed = [event(.late, 1, cpu: 100), event(.late, 2, cpu: 100), event(.late, 3), event(.late, 4)]
         #expect(Health.judge(mixed, now: now) == .slow(.unknown))
     }
@@ -175,11 +173,9 @@ import Testing
         let leaves = values(all)
         #expect(!leaves.contains { $0.contains(NSUserName()) || $0.contains(ProcessInfo.processInfo.hostName) })
         let conversions = try #require(all["conversions"] as? [String: [String: [String: Int]]])
+        #expect(Array(conversions.keys) == ["nano"])
         #expect(
-            Array(conversions.keys) == ["nano"]
-                && conversions["nano"]?["24h"] == [
-                    "asked": 5, "answered": 4, "inTime": 3, "milliseconds": 500, "stops": 0,
-                ])
+            conversions["nano"]?["24h"] == ["asked": 5, "answered": 4, "inTime": 3, "milliseconds": 500, "stops": 0])
         let crashes = try #require(all["crashes"] as? [[String: Any]])
         let frames = try #require(crashes.first?["frames"] as? [[String: Any]])
         #expect(

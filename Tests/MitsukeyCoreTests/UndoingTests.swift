@@ -25,10 +25,10 @@ import Testing
             var r = Rig("会議/かいぎ \(mark)/\(mark)", [:])
             r.type("kaigi" + key)
             r.key(.escape)
-            #expect(r.shown == "かいぎ" + mark)
+            #expect(r.shown == "かいぎ" + mark, "\(mark)")
             r.key(.escape)
-            #expect(r.s.isEmpty)
-            #expect(r.inserted == [])
+            #expect(r.s.isEmpty, "\(mark)")
+            #expect(r.inserted == [], "\(mark)")
         }
         var d = Rig("今日/きょう は 会議/かいぎ です 。", [:])
         d.type("kyouhakaigidesu.")
@@ -70,9 +70,9 @@ import Testing
             d.key(end)
             let text = d.s.preedit.text
             d.key(.escape)
-            #expect(d.s.preedit.text == text)
+            #expect(d.s.preedit.text == text, "\(end)")
             d.key(.escape)
-            #expect(d.s.isEmpty)
+            #expect(d.s.isEmpty, "\(end)")
         }
     }
 
@@ -201,10 +201,10 @@ import Testing
         #expect(r.s.isWaiting == false)
         let committed = r.inserted.joined()
         r.key(.escape)
-        #expect(before.isEmpty && committed == "今日は")
-        #expect(
-            !r.s.preedit.text.contains("今日") && !r.s.preedit.text.hasPrefix("きょう"),
-            "確定した「今日は」が、変換中の文字にも戻っている: \(r.s.preedit.text)")
+        #expect(before.isEmpty)
+        #expect(committed == "今日は")
+        #expect(!r.s.preedit.text.contains("今日"), "確定した「今日は」が、変換中の文字にも戻っている: \(r.s.preedit.text)")
+        #expect(!r.s.preedit.text.hasPrefix("きょう"), "確定した「今日は」が、変換中の文字にも戻っている: \(r.s.preedit.text)")
         r.eisu()
         #expect(r.inserted.joined().components(separatedBy: "今日").count == 2, "\(r.inserted)")
         #expect(r.learned.last?.map(\.reading).joined() == "きょうはこうえんにともだちとさんぽにいく")

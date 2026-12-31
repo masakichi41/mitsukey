@@ -23,9 +23,9 @@ import Testing
         #expect(names().count == LearningFiles.engine.count + LearningFiles.phrases.count + 3)
         LearningFiles.remove(LearningFiles.engine + LearningFiles.phrases, in: folder)
         #expect(names() == ["history.tsv.bak", "メモ.txt", "別のフォルダ"].sorted())
-        #expect(
-            LearningFiles.engine.contains("input.tsv") && LearningFiles.engine.contains("history.broken")
-                && LearningFiles.engine.contains("history.new"))
+        #expect(LearningFiles.engine.contains("input.tsv"))
+        #expect(LearningFiles.engine.contains("history.broken"))
+        #expect(LearningFiles.engine.contains("history.new"))
     }
 
     /// PhraseStore が作るファイルは、すべて削除対象の一覧にあること

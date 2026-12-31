@@ -100,7 +100,7 @@ import Testing
         // 未入力なら、ほかのキーはアプリに渡す
         for k in [Key.enter, .backspace, .left, .escape, .script(.katakana)] {
             let consumed = r.key(k)
-            #expect(!consumed)
+            #expect(!consumed, "\(k)")
         }
     }
 }

@@ -35,13 +35,13 @@ import Testing
             let fixes = Typo.fixes(of: typed)
             let original = Array(Typo.reading(of: typed))
             #expect(Set(fixes.map(\.reading)) == naive(typed), "\(typed)")
-            #expect(Set(fixes.map(\.reading)).count == fixes.count)
+            #expect(Set(fixes.map(\.reading)).count == fixes.count, "\(typed)")
             for f in fixes {
                 #expect(Typo.reading(of: f.keys) == f.reading, "\(typed) → \(f.keys)")
                 let r = Array(f.reading)
-                #expect(r.prefix(f.head) == original.prefix(f.head))
-                #expect(r.suffix(f.tail) == original.suffix(f.tail))
-                #expect(f.head + f.tail <= min(r.count, original.count))
+                #expect(r.prefix(f.head) == original.prefix(f.head), "\(f)")
+                #expect(r.suffix(f.tail) == original.suffix(f.tail), "\(f)")
+                #expect(f.head + f.tail <= min(r.count, original.count), "\(f)")
             }
         }
     }
@@ -178,12 +178,12 @@ import Testing
             func fire(_ k: MitsukeyCore.Timer) { r.run(r.s.fired(k, token: r.timers.last { $0.0 == k }!.1)) }
             fire(.lull)
             let fix = r.pending.filter { if case .correct = $0 { true } else { false } }
-            #expect(fix.count == 1)
+            #expect(fix.count == 1, "\(isLate)")
             fix.forEach { r.reply($0) }
-            #expect(r.s.popup == nil)
+            #expect(r.s.popup == nil, "\(isLate)")
             r.pending = []
             fire(.pause)
-            #expect(!r.pending.contains { if case .correct = $0 { true } else { false } })
+            #expect(!r.pending.contains { if case .correct = $0 { true } else { false } }, "\(isLate)")
             if isLate {
                 #expect(r.s.popup == nil)
                 slow.forEach { r.reply($0) }
@@ -191,7 +191,7 @@ import Testing
                 r.answer()
             }
             #expect(r.rows.first == "公園に行くⓘ", "\(isLate)")
-            #expect(r.s.popup?.offset == 3)
+            #expect(r.s.popup?.offset == 3, "\(isLate)")
         }
     }
 
@@ -351,8 +351,8 @@ import Testing
             r.answer()
             let before = r.rows
             r.run(r.s.corrected(late, keys: typed, left: ""))
-            #expect(r.rows == before)
-            #expect(!r.marks.contains(.corrected))
+            #expect(r.rows == before, "\(keys)")
+            #expect(!r.marks.contains(.corrected), "\(keys)")
         }
     }
 
@@ -466,7 +466,8 @@ import Testing
         #expect(r.s.popup?.isFull == true)
         let n = (r.s.popup?.visibleTexts.firstIndex { $0.contains("ⓘ") } ?? 0) + 1
         r.key(.char(Character("\(n)")))
-        #expect(r.s.popup == nil && r.s.preedit.text.hasSuffix("公園に行く"))
+        #expect(r.s.popup == nil)
+        #expect(r.s.preedit.text.hasSuffix("公園に行く"))
         #expect(r.s.reading == "きょうはこうえんにいく")
         // 候補を開き直して、ほかの候補に変える
         r.keys(.space, .space)

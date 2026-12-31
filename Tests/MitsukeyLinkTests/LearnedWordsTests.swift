@@ -31,7 +31,8 @@ import Testing
             ])
         #expect(items.map { $0.last?.timeIntervalSince1970 } == [3000, 2500, 1000, nil, nil])
         #expect(items.map(\.source) == [.learned, .emoji, .learned, .emoji, .emoji])
-        #expect(LearnedWords.read("").isEmpty && LearnedWords.read("壊れた\tファイル\n\n\t").isEmpty)
+        #expect(LearnedWords.read("").isEmpty)
+        #expect(LearnedWords.read("壊れた\tファイル\n\n\t").isEmpty)
     }
 
     /// 変換のまま確定しただけの語は、通常の一覧に出さない
@@ -49,11 +50,17 @@ import Testing
         }
         let all = LearnedWords.read(Self.file) + words
         func found(_ s: String) -> [String] { all.matching(s).map(\.word.surface) }
-        #expect(found("きか") == ["帰館"] && found("キカ") == ["帰館"] && found("帰") == ["帰館"] && found(" 帰館 ") == ["帰館"])
-        #expect(
-            found("mitsu") == ["Mitsukey、"] && found("ＭＩＴＳＵＫＥＹ，") == ["Mitsukey、"] && found("よろしく") == ["ヨロシク。"]
-                && found("090") == ["０９０"] && found("ごめん") == ["🙇", "🙏"])
-        #expect(found("").count == all.count && found("無い語").isEmpty)
+        #expect(found("きか") == ["帰館"])
+        #expect(found("キカ") == ["帰館"])
+        #expect(found("帰") == ["帰館"])
+        #expect(found(" 帰館 ") == ["帰館"])
+        #expect(found("mitsu") == ["Mitsukey、"])
+        #expect(found("ＭＩＴＳＵＫＥＹ，") == ["Mitsukey、"])
+        #expect(found("よろしく") == ["ヨロシク。"])
+        #expect(found("090") == ["０９０"])
+        #expect(found("ごめん") == ["🙇", "🙏"])
+        #expect(found("").count == all.count)
+        #expect(found("無い語").isEmpty)
         // 読みと表記をまたいだ文字列には一致しない
         #expect(found("きかん帰館").isEmpty)
         #expect(words.allSatisfy { $0.source == .dictionary && $0.last == nil })
@@ -81,7 +88,7 @@ import Testing
             try Data(text.utf8).write(to: new)
             rename(new.path, file.path)
             await eventually { learned.items.count == count }
-            #expect(learned.items.count == count)
+            #expect(learned.items.count == count, "\(text)")
         }
     }
 }

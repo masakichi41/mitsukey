@@ -35,7 +35,7 @@ import Testing
         for k in [Key.space, .down] {
             a = r
             a.key(k)
-            #expect(a.shown == "[今日歯医者に行く]")
+            #expect(a.shown == "[今日歯医者に行く]", "\(k)")
         }
         // ← は最後の文節、→ は先頭の文節を選ぶ
         var b = a
@@ -73,8 +73,8 @@ import Testing
             if finish.isEmpty { r.eisu() }
             #expect(r.text == "今日歯医者に行く" + (finish.contains(.char("y")) ? "よ" : ""), "\(finish)")
             let words = r.learned.joined()
-            #expect(Array(words.map(\.surface).prefix(4)) == ["今日", "歯医者", "に", "行く"])
-            #expect(Array(words.map(\.isChosen).prefix(4)) == [true, true, true, false])
+            #expect(Array(words.map(\.surface).prefix(4)) == ["今日", "歯医者", "に", "行く"], "\(finish)")
+            #expect(Array(words.map(\.isChosen).prefix(4)) == [true, true, true, false], "\(finish)")
         }
         // 全文再変換で何も選ばなければ、先に選んだ文節の選択を保つ
         var r = rig()
@@ -134,7 +134,7 @@ import Testing
             if pauses { o.pause() }
             o.key(.whole)
             #expect(o.s.reading == "きょうはいしゃにいく", "\(pauses)")
-            #expect(o.s.segments.count == 1)
+            #expect(o.s.segments.count == 1, "\(pauses)")
             o.key(.whole)
             #expect(o.shown == "[今日歯医者に行く]", "\(pauses)")
         }
@@ -186,7 +186,8 @@ import Testing
         var a = r
         r.key(.whole)
         a.key(.left)
-        #expect(r.shown == a.shown && r.rows == a.rows)
+        #expect(r.shown == a.shown)
+        #expect(r.rows == a.rows)
         r.key(.whole)
         #expect(r.shown == "[育]")
         // 入力途中の子音は残す
@@ -274,14 +275,15 @@ import Testing
         var end = r
         end.key(.left)
         end.type("yo")
-        #expect(end.s.preedit.text == "今日歯医者に行くよ" && !end.s.isEditing, "\(end.shown)")
+        #expect(end.s.preedit.text == "今日歯医者に行くよ", "\(end.shown)")
+        #expect(!end.s.isEditing, "\(end.shown)")
         r.eisu()
         #expect(r.text == "今日歯医者に行く")
         for on in [true, false] {
             var e = Rig()
             e.s.options.editsInPlace = on
             let consumed = e.key(.whole)
-            #expect(!consumed)
+            #expect(!consumed, "\(on)")
         }
     }
 }

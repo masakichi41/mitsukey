@@ -378,7 +378,8 @@ import Testing
         r.type("kyouhakouennniiku")
         let shown = r.shown
         r.key(.right)
-        #expect(r.shown == "[今日は]|公園に行く" && r.shown.filter { !"[]|".contains($0) } == shown)
+        #expect(r.shown == "[今日は]|公園に行く")
+        #expect(r.shown.filter { !"[]|".contains($0) } == shown)
         r.key(.right)
         #expect(r.shown == "今日は|[公園に]|行く")
     }
@@ -416,7 +417,8 @@ import Testing
         r.type("kyouhakouennniiku")
         let shown = r.shown
         r.keys(.up, .up)
-        #expect(r.shown == shown && r.s.popup == nil)
+        #expect(r.shown == shown)
+        #expect(r.s.popup == nil)
         r.eisu()
         #expect(r.inserted == ["今日は公園に行く"])
     }
@@ -525,7 +527,8 @@ import Testing
         r.eisu()
         #expect(r.inserted == ["会議k"])
         let learned = r.learned.last ?? []
-        #expect(learned.map(\.surface) == ["会議", "k"] && learned.map(\.reading) == ["かいぎ", "k"])
+        #expect(learned.map(\.surface) == ["会議", "k"])
+        #expect(learned.map(\.reading) == ["かいぎ", "k"])
         #expect(!learned.contains { $0.isChosen })
     }
 
@@ -534,9 +537,11 @@ import Testing
         var r = rig()
         r.key(.up)
         r.type("a")
-        #expect(r.s.preedit.text == "会議kあ" && r.s.reading == "かいぎkあ")
+        #expect(r.s.preedit.text == "会議kあ")
+        #expect(r.s.reading == "かいぎkあ")
         r.keys(.backspace, .backspace)
-        #expect(r.s.preedit.text == "会議" && r.s.reading == "かいぎ")
+        #expect(r.s.preedit.text == "会議")
+        #expect(r.s.reading == "かいぎ")
         r.eisu()
         #expect(r.inserted == ["会議"])
         #expect(r.learned.last?.map(\.surface) == ["会議"])
@@ -546,6 +551,7 @@ import Testing
     @Test func takingSuggestionDropsTheStrayLetter() {
         var r = rig()
         r.eisu()
-        #expect(r.inserted == ["懐疑"] && r.learned.last?.map(\.reading) == ["かいぎ"])
+        #expect(r.inserted == ["懐疑"])
+        #expect(r.learned.last?.map(\.reading) == ["かいぎ"])
     }
 }

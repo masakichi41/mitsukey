@@ -39,6 +39,7 @@ import Testing
         t.append("いう")
         #expect(t.text.count == 42)
         t.trim()
-        #expect(t.text.count == 40 && t.text.hasSuffix("いう"))
+        #expect(t.text.count == 40)
+        #expect(t.text.hasSuffix("いう"))
     }
 }

@@ -37,10 +37,10 @@ import Testing
     /// 全文再変換の ⌃A は、editsInPlace がオフでも使える
     @Test func controlAReconvertsTheWholeText() {
         for on in [true, false] {
-            #expect(Key(KeyPress(code: 0, control: true, base: "a"), editsInPlace: on) == .whole)
+            #expect(Key(KeyPress(code: 0, control: true, base: "a"), editsInPlace: on) == .whole, "\(on)")
         }
         for c: Character in [";", "'"] {
-            #expect(Key(KeyPress(code: 0, control: true, base: c), editsInPlace: true) == .script(.roman))
+            #expect(Key(KeyPress(code: 0, control: true, base: c), editsInPlace: true) == .script(.roman), "\(c)")
         }
     }
 }

@@ -64,7 +64,8 @@ private let meeting = learned("明日/あした の 会議/かいぎ の 資料/
     @Test func forgetsTheOldest() {
         var p = phrases(meeting)
         for i in 0..<Phrases.maximumCount { p.add([Learned("第\(i)回の件", "だい\(i)かいのけん", isChosen: false)]) }
-        #expect(p.all.count == Phrases.maximumCount && surfaces(p, "あしたの").isEmpty)
+        #expect(p.all.count == Phrases.maximumCount)
+        #expect(surfaces(p, "あしたの").isEmpty)
     }
 
     @Test func survivesSaving() {
@@ -396,9 +397,9 @@ private let meeting = learned("明日/あした の 会議/かいぎ の 資料/
         let before = saved
         let all = s.phrases
         s.forget(Word("会議", "かいぎ"))
-        #expect(
-            s.phrases == phrases(other, same, cut) && saved == s.phrases.text
-                && s.offered.continuing("かいぎの", limit: 2).isEmpty)
+        #expect(s.phrases == phrases(other, same, cut))
+        #expect(saved == s.phrases.text)
+        #expect(s.offered.continuing("かいぎの", limit: 2).isEmpty)
         // 削除後に再変換しても、削除した文は戻らない
         s.add(learned("資料/しりょう を"), replacing: "史料を")
         #expect(!s.phrases.text.contains("かいぎ"))
@@ -410,7 +411,8 @@ private let meeting = learned("明日/あした の 会議/かいぎ の 資料/
         #expect(s.phrases == phrases(other, same))
         s.restore(Word("仕入れに行き", "しいれにいき"))
         s.restore(Word("会議", "かいぎ"))
-        #expect(s.phrases == all && saved == before)
+        #expect(s.phrases == all)
+        #expect(saved == before)
         // 学習していない語と、復元済みの語では何も変わらない
         s.forget(Word("会", "かい"))
         s.restore(Word("会議", "かいぎ"))
@@ -427,7 +429,8 @@ private let meeting = learned("明日/あした の 会議/かいぎ の 資料/
         #expect(s.offered == phrases(meeting))
         s.learns = false
         s.add(learned("確認/かくにん し ます"))
-        #expect(s.offered == Phrases() && s.phrases == phrases(meeting))
+        #expect(s.offered == Phrases())
+        #expect(s.phrases == phrases(meeting))
         s.learns = true
         #expect(s.offered == phrases(meeting))
     }

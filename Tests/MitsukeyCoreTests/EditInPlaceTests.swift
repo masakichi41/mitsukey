@@ -343,16 +343,16 @@ import Testing
         for on in [false, true] {
             var r = rig(on: on, others: ["きょうはともだちとこうえんにいく": [Rig.words("今日/きょう は 友達/ともだち と 講演/こうえん に 行く/いく")]])
             r.key(.space)
-            #expect(r.shown == "今日は友達と|[講演に]|行く")
+            #expect(r.shown == "今日は友達と|[講演に]|行く", "\(on)")
             var t = r
             t.type("yotei")
-            #expect(t.text + t.s.preedit.text == "今日は友達と講演に行く予定")
+            #expect(t.text + t.s.preedit.text == "今日は友達と講演に行く予定", "\(on)")
             t = r
             t.key(.backspace)
-            #expect(t.shown == "今日は友達と講演に|い")
+            #expect(t.shown == "今日は友達と講演に|い", "\(on)")
             r.keys(.left, .right)
             r.type("kaigini")
-            #expect(r.text + r.s.preedit.text == (on ? "今日は友達と講演に会議に行く" : "今日は友達と講演に行く会議に"))
+            #expect(r.text + r.s.preedit.text == (on ? "今日は友達と講演に会議に行く" : "今日は友達と講演に行く会議に"), "\(on)")
         }
     }
 
@@ -369,7 +369,9 @@ import Testing
                 a.key(k)
                 b.key(k)
             }
-            #expect(a.shown == b.shown && a.text == b.text && a.rows == b.rows, "\(keys)")
+            #expect(a.shown == b.shown, "\(keys)")
+            #expect(a.text == b.text, "\(keys)")
+            #expect(a.rows == b.rows, "\(keys)")
         }
         for keys: [Key] in [[], [.left], [.left, .left], [.space], [.escape], [.escape, .escape]] {
             var a = rig(on: false)
@@ -392,7 +394,9 @@ import Testing
                 }
                 a.key(plain)
                 b.key(option)
-                #expect(a.shown == b.shown && a.caret == b.caret && a.rows == b.rows, "\(keys) \(option)")
+                #expect(a.shown == b.shown, "\(keys) \(option)")
+                #expect(a.caret == b.caret, "\(keys) \(option)")
+                #expect(a.rows == b.rows, "\(keys) \(option)")
             }
         }
         var e = Rig()
@@ -401,7 +405,7 @@ import Testing
         #expect(!consumed)
         for k: Key in [.optionLeft, .optionRight] {
             let consumed = e.key(k)
-            #expect(!consumed)
+            #expect(!consumed, "\(k)")
         }
     }
 
@@ -643,7 +647,8 @@ import Testing
         d.key(.space)
         #expect(d.shown == "今日は|[友達と]|公園に行く")
         d.key(.escape)
-        #expect(d.shown == r.shown && d.caret == r.caret)
+        #expect(d.shown == r.shown)
+        #expect(d.caret == r.caret)
         d.key(.escape)
         #expect(d.shown == "今日は友達お公園に行く")
         // 続けて編集でき、停止するたびに変換後の形を表示する

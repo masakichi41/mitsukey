@@ -42,7 +42,7 @@ import Testing
     /// 読みの短い語（ユーザ辞書の「よ → という」など）は分割しない
     @Test func shortReadingsAreNotCut() {
         for (s, r) in [("という", "よ"), ("ではない", "で"), ("によって", "に")] {
-            #expect(ClauseSplitter.cut([Word(s, r)]) == [Word(s, r)])
+            #expect(ClauseSplitter.cut([Word(s, r)]) == [Word(s, r)], "\(s)")
         }
     }
 

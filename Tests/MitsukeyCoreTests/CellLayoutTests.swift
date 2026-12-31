@@ -8,8 +8,8 @@ import Testing
     @Test func fitsInTheLine() {
         for room in [nil, 22, 40] {
             let l = CellLayout(text, room: room)
-            #expect(l.columns(3..<6) == 6..<12)
-            #expect(l.columns(0..<11) == 0..<22)
+            #expect(l.columns(3..<6) == 6..<12, "\(room)")
+            #expect(l.columns(0..<11) == 0..<22, "\(room)")
         }
         #expect(CellLayout("commitして", room: nil).columns(6..<8) == 6..<10)
     }
@@ -17,7 +17,8 @@ import Testing
     /// Ghostty 1.4.0 は、残り11桁なら「と公園に行く」を1桁左から描画する
     @Test func hidesTheHead() {
         let l = CellLayout(text, room: 11)
-        #expect(l.visible == 5 && l.column == -1)
+        #expect(l.visible == 5)
+        #expect(l.column == -1)
         #expect(l.columns(9..<11) == 7..<11)
         // 「友達と」は最後の1文字だけが見え、「今日は」は見えない
         #expect(l.columns(3..<6) == -1..<1)

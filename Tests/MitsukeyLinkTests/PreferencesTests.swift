@@ -18,9 +18,9 @@ import Testing
             ])
         #expect(
             Switch.all.map(\.initial) == [true, true, true, true, true, false, true, true, false, true, true, true])
-        #expect(
-            EngineKind.key == "engine" && Punctuation.key == "punctuation"
-                && EngineKind.allCases.map(\.rawValue) == ["nano", "medium"])
+        #expect(EngineKind.key == "engine")
+        #expect(Punctuation.key == "punctuation")
+        #expect(EngineKind.allCases.map(\.rawValue) == ["nano", "medium"])
     }
 
     @Test func readsWhatTheOtherSideWrote() throws {
@@ -28,17 +28,21 @@ import Testing
         // ~/Library/Preferences に書き込まれない）
         let store = temp.defaults("a")
         let other = temp.defaults("a")
-        #expect(Switch.predicts.isOn(in: store) && !Switch.isPrivate.isOn(in: store))
+        #expect(Switch.predicts.isOn(in: store))
+        #expect(!Switch.isPrivate.isOn(in: store))
         other.set(false, forKey: Switch.predicts.key)
         other.set(true, forKey: Switch.isPrivate.key)
-        #expect(!Switch.predicts.isOn(in: store) && Switch.isPrivate.isOn(in: store))
+        #expect(!Switch.predicts.isOn(in: store))
+        #expect(Switch.isPrivate.isOn(in: store))
         // 旧設定の suggests がオフなら、分割後の predicts と fixesTypos も既定でオフにする
         other.set(false, forKey: "suggests")
-        #expect(
-            !Switch.fixesTypos.isOn(in: store) && !Switch.fixesTypos.initial(in: store)
-                && Switch.showsNotes.isOn(in: store) && Switch.showsEmoji.isOn(in: store))
+        #expect(!Switch.fixesTypos.isOn(in: store))
+        #expect(!Switch.fixesTypos.initial(in: store))
+        #expect(Switch.showsNotes.isOn(in: store))
+        #expect(Switch.showsEmoji.isOn(in: store))
         other.set(true, forKey: Switch.predicts.key)
-        #expect(Switch.predicts.isOn(in: store) && !Switch.fixesTypos.isOn(in: store))
+        #expect(Switch.predicts.isOn(in: store))
+        #expect(!Switch.fixesTypos.isOn(in: store))
     }
 
     /// 未知のイベントは無視する

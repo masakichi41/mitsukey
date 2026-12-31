@@ -39,9 +39,9 @@ import Testing
             var r = Rig()
             r.type("GitHub")
             r.keys(.down, .escape, k)
-            #expect(r.shown == "[GitHub]")
+            #expect(r.shown == "[GitHub]", "\(k)")
             r.eisu()
-            #expect(r.inserted == ["GitHub"])
+            #expect(r.inserted == ["GitHub"], "\(k)")
         }
     }
 
@@ -130,7 +130,7 @@ import Testing
             r.key(.backspace)
             r.type(more + "zeta")
             r.eisu()
-            #expect(r.inserted.joined().hiragana == kana + "ZETA")
+            #expect(r.inserted.joined().hiragana == kana + "ZETA", "\(keys)")
         }
     }
 
