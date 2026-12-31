@@ -125,9 +125,11 @@ final class Replay {
     // MARK: キーイベントの生成
 
     private static let codes: [String: UInt16] = [
-        "SP": 49, "RET": 36, "TAB": 48, "BS": 51, "ESC": 53, "L": 123, "R": 124, "D": 125, "U": 126, "PGUP": 116,
-        "PGDN": 121, "HOME": 115, "END": 119,
-        "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "KANA": 104,
+        "SP": KeyCode.space, "RET": KeyCode.return, "TAB": KeyCode.tab, "BS": KeyCode.delete, "ESC": KeyCode.escape,
+        "L": KeyCode.left, "R": KeyCode.right, "D": KeyCode.down, "U": KeyCode.up, "PGUP": KeyCode.pageUp,
+        "PGDN": KeyCode.pageDown, "HOME": KeyCode.home, "END": KeyCode.end,
+        "F6": KeyCode.f6, "F7": KeyCode.f7, "F8": KeyCode.f8, "F9": KeyCode.f9, "F10": KeyCode.f10,
+        "KANA": KeyCode.kana,
     ]
     /// US 配列の文字キーを、キーコードの順に並べる
     private static let letters: [Character: UInt16] = {
@@ -242,7 +244,7 @@ private final class FakeClient: NSObject, IMKTextInput {
             "命令",
             "\(code) \(characters.unicodeScalars.allSatisfy { $0.value >= 0x20 && $0.value < 0xF700 } ? characters : "")"
         )
-        if code == 51, selection.location > 0 {
+        if code == KeyCode.delete, selection.location > 0 {
             text.deleteCharacters(in: NSRange(location: selection.location - 1, length: 1))
             selection.location -= 1
         }

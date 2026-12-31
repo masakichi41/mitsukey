@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyCore
 
 /// 入力ソースの切り替えキー（システム設定で変更できるため、現在の設定から読む）
 public struct SwitchKeys {
@@ -38,10 +39,10 @@ public struct SwitchKeys {
     private var previous: [String]? {
         guard let item = hotKeys?["60"] as? [String: Any] else { return ["⌃", "space"] }
         guard item["enabled"] as? Bool == true, let value = item["value"] as? [String: Any],
-            let p = value["parameters"] as? [Int], p.count == 3, p[1] == 49 || (33..<127).contains(p[0])
+            let p = value["parameters"] as? [Int], p.count == 3, p[1] == Int(KeyCode.space) || (33..<127).contains(p[0])
         else { return nil }
         let held = [(0x40000, "⌃"), (0x80000, "⌥"), (0x20000, "⇧"), (0x100000, "⌘")].filter { p[2] & $0.0 != 0 }.map(
             \.1)
-        return held + [p[1] == 49 ? "space" : String(UnicodeScalar(UInt8(p[0]))).uppercased()]
+        return held + [p[1] == Int(KeyCode.space) ? "space" : String(UnicodeScalar(UInt8(p[0]))).uppercased()]
     }
 }

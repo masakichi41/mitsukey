@@ -32,6 +32,7 @@ extension Shortcut {
     }
 }
 
-enum KeyCode {
-    static let kana: UInt16 = 104, r: UInt16 = 15, delete: UInt16 = 51, leftShift: UInt16 = 56, rightShift: UInt16 = 60
+/// Session に渡さず、IME 本体だけが見るキー
+extension KeyCode {
+    static let kana: UInt16 = 104, r: UInt16 = 15, leftShift: UInt16 = 56, rightShift: UInt16 = 60
 }
