@@ -32,6 +32,14 @@ nonisolated enum SystemDictionary {
 
     static let queue = DispatchQueue(label: "mitsukey.dictionary", qos: .userInitiated)
 
+    /// 最初の候補で待たせないよう、辞書を読み込んでおく
+    ///
+    /// 非公開関数を呼ぶため、表示しない設定では触れない
+    static func warmUp() {
+        guard Settings.isOn(.showsNotes) else { return }
+        queue.async { _ = entries(.init("辞書", "じしょ")) }
+    }
+
     /// 項目の本文（XML）
     static func entries(_ word: Word) -> [String] {
         guard let f = functions else { return [] }
