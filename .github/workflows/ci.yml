@@ -92,6 +92,9 @@ jobs:
           key: swiftpm-engine-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
       - name: 変換エンジンのビルド
         run: scripts/build-engine.sh
+      # cargo を直接実行すると出力先とオプションが変わるため、build-engine.sh から実行する
+      - name: clippy
+        run: scripts/build-engine.sh clippy --all-targets -- -D warnings
       - name: 変換エンジンのテスト（モデルを使わないもの）
         run: scripts/check.sh engine
       # release ビルドで変換エンジンをリンクし、アプリを組み立てて署名を検証する
