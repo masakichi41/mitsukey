@@ -20,25 +20,44 @@ fn main() -> Result<(), String> {
         let parts: Vec<&str> = f[2].split('|').collect();
         let (_, mut conv) = lm::convert(&mut rt, f[1], &parts.concat(), false, 5)?;
         let whole: Vec<Vec<(usize, usize, String)>> = (0..conv.candidates().len())
-            .map(|i| conv.candidate_segments(i).unwrap().iter().map(|s| (s.start, s.end, conv.text(&s.edges))).collect()).collect();
+            .map(|i| {
+                conv.candidate_segments(i).unwrap().iter().map(|s| (s.start, s.end, conv.text(&s.edges))).collect()
+            })
+            .collect();
         let mut at = 0;
         for (i, p) in parts.iter().enumerate() {
             let (s, e) = (at, at + p.chars().count());
             at = e;
             let segs = conv.split(0).map_err(|e| e.to_string())?.to_vec();
             let (first, last) = (segs.iter().position(|x| x.start == s), segs.iter().position(|x| x.end == e));
-            let (Some(first), Some(last)) = (first, last) else { writeln!(out, "{}@{}\t\t", f[0], i).unwrap(); continue };
+            let (Some(first), Some(last)) = (first, last) else {
+                writeln!(out, "{}@{}\t\t", f[0], i).unwrap();
+                continue;
+            };
             let list = rt.engine.span_candidates(&mut conv, first, last, 0).map_err(|e| e.to_string())?;
-            let c: Vec<String> = list.iter().map(|c| format!("{}/{:.3}/{}/{}", c.text, c.score, c.partial as u8, c.sign as u8)).collect();
+            let c: Vec<String> = list
+                .iter()
+                .map(|c| format!("{}/{:.3}/{}/{}", c.text, c.score, c.partial as u8, c.sign as u8))
+                .collect();
             let mut w: Vec<String> = vec![];
             for path in &whole {
                 let inside: Vec<_> = path.iter().filter(|x| x.0 >= s && x.1 <= e).collect();
                 if inside.first().map(|x| x.0) == Some(s) && inside.last().map(|x| x.1) == Some(e) {
                     let t: String = inside.iter().map(|x| x.2.as_str()).collect();
-                    if !w.contains(&t) { w.push(t); }
+                    if !w.contains(&t) {
+                        w.push(t);
+                    }
                 }
             }
-            writeln!(out, "{}@{}\t{}\t{}", f[0], i, c.join("\u{1f}"), w.iter().map(|t| format!("{t}/0")).collect::<Vec<_>>().join("\u{1f}")).unwrap();
+            writeln!(
+                out,
+                "{}@{}\t{}\t{}",
+                f[0],
+                i,
+                c.join("\u{1f}"),
+                w.iter().map(|t| format!("{t}/0")).collect::<Vec<_>>().join("\u{1f}")
+            )
+            .unwrap();
         }
     }
     Ok(())

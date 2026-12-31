@@ -19,8 +19,13 @@ fn main() -> Result<(), String> {
         let f: Vec<&str> = l.split('\t').collect();
         let (whole, mut conv) = lm::convert(&mut rt, f[1], f[2], false, 20)?;
         let n = conv.split(0).map_err(|e| e.to_string())?.len();
-        let list = if n == 0 { vec![] } else { rt.engine.span_candidates(&mut conv, 0, n - 1, 0).map_err(|e| e.to_string())? };
-        let c: Vec<String> = list.iter().map(|c| format!("{}/{:.3}/{}/{}", c.text, c.score, c.partial as u8, c.sign as u8)).collect();
+        let list = if n == 0 {
+            vec![]
+        } else {
+            rt.engine.span_candidates(&mut conv, 0, n - 1, 0).map_err(|e| e.to_string())?
+        };
+        let c: Vec<String> =
+            list.iter().map(|c| format!("{}/{:.3}/{}/{}", c.text, c.score, c.partial as u8, c.sign as u8)).collect();
         let w: Vec<String> = whole.iter().map(|c| format!("{}/{:.3}", c.text, c.score)).collect();
         writeln!(out, "{}\t{}\t{}", f[0], c.join("\u{1f}"), w.join("\u{1f}")).unwrap();
     }

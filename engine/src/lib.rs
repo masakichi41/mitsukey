@@ -104,8 +104,8 @@ fn give(v: Value) -> *mut c_char {
     CString::new(v.to_string()).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
 }
 
-/// Rust の panic を Swift 側に伝播させない（extern "C" の外まで届くと、変換エンジンのプロセスごと異常終了する）
-/// panic したら failed を返す
+/// Rust の panic を Swift 側に伝播させない（panic したら failed を返す）
+/// extern "C" の外まで届くと、変換エンジンのプロセスごと異常終了する
 fn caught<T>(failed: T, f: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(failed)
 }
