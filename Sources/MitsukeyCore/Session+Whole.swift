@@ -5,9 +5,9 @@ extension Session {
 
     /// カーソルの直前の文字を含む範囲をまとめる
     mutating func startWholeReconversion() -> [Effect] {
-        let isEnglish = opened?.words.contains(where: \.isSpelled) == true
+        let isEnglish = opened?.hasSpelledWord == true
         let at =
-            convertedSegments.reduce(0) { $0 + $1.reading.count }
+            convertedSegments.readingCount
             + (isEnglish ? 1 : buffer.isCursorAtEnd ? runLength : buffer.cursor + (buffer.pending == "n" ? 1 : 0))
         pendingSelection = (max(0, at - 1), nil)
         fold()
@@ -20,7 +20,7 @@ extension Session {
     mutating func gatherShown() -> [Effect] {
         let isKana = isEditingKana
         if isEditingKana { buffer.moveCursorToEnd() }
-        let half = !convertsRomaji && !buffer.pending.isEmpty && buffer.pending != "n" ? buffer.takePending() : nil
+        let half = !convertsRomaji && buffer.hasHalfConsonant ? buffer.takePending() : nil
         var shown =
             (convertsRomaji || isMixedCurrent ? mixedPieces : nil).map { convertedSegments + $0 } ?? visibleSegments()
         // 削除でかなに戻した箇所を未変換のまま残すと、確定時に漢字に変わる
@@ -30,7 +30,7 @@ extension Session {
                 shown[i].isForgotten = true
             }
         }
-        trailing = half.map { Segment(keys: $0, words: [Word($0.kana, $0.kana)]) }
+        trailing = half.map { Segment(kana: $0) }
         begin(shown, focus: 0)
         pendingSelection = nil
         // かなに戻した文は、複数の文節が1つにつながっている
@@ -39,7 +39,7 @@ extension Session {
 
     /// 選択中の文節の前後で、英字を含まない文節を1つにまとめて候補を出す
     mutating func mergeSegments(isUnsplit: Bool = false) -> [Effect] {
-        func isPlain(_ s: Segment) -> Bool { !s.keys.isLatin && !s.words.contains(where: \.isSpelled) }
+        func isPlain(_ s: Segment) -> Bool { !s.keys.isLatin && !s.hasSpelledWord }
         // editsInPlace がオフの場合、続きの入力は文末に入る
         insertsAfterFocus = options.editsInPlace
         var a = focus
@@ -95,7 +95,7 @@ extension Session {
         if one.isForgotten || one.words.reading != one.reading {
             // 全体をひらがなやカタカナにした場合
             parts = [one]
-        } else if one.surface != old.map(\.surface).joined() {
+        } else if one.surface != old.surface {
             var starts: [Int: Segment] = [:]
             var at = 0
             for s in old {

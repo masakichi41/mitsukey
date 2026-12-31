@@ -8,7 +8,7 @@ public struct KeyWord: Sendable, Equatable, Codable {
     }
 
     /// 「Tシャツ」や、入力途中の「しk」も含む
-    public var isLatin: Bool { surface.contains { $0.isASCII && $0.isLetter } }
+    var isLatin: Bool { surface.contains(where: \.isLatinLetter) }
     private var isWord: Bool { surface.allSatisfy(\.isASCII) }
     /// つづりのまま入力した英単語（konthinyu- から変換した continue は含まない）
     var isSpelled: Bool { isLatin && surface.lowercased().filter(\.isLetter) == keys.lowercased().filter(\.isLetter) }
@@ -64,7 +64,7 @@ public struct KeyWord: Sendable, Equatable, Codable {
 
     /// つづりで入力した英単語を含む文節を、キー入力つきの語に戻す
     static func words(of s: Segment) -> [KeyWord]? {
-        guard s.words.contains(where: \.isSpelled) else { return nil }
+        guard s.hasSpelledWord else { return nil }
         return words(s.words[...], Substring(s.keys.typed))
     }
 
@@ -84,8 +84,7 @@ public struct KeyWord: Sendable, Equatable, Codable {
     }
 
     var kana: String {
-        var b = RomajiBuffer()
-        keys.forEach { b.insert($0) }
+        var b = RomajiBuffer(typing: keys, fullWidthDigits: false)
         b.flush()
         return b.kana
     }

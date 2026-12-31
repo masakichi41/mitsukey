@@ -15,8 +15,8 @@ public struct RomajiBuffer: Sendable, Equatable {
     /// まだかなに変換できないキー入力（カーソル位置にある）
     public private(set) var pending = ""
     /// 大文字の入力後は、英字をそのまま入力する
-    public private(set) var isLatin = false
-    public var fullWidthDigits = false
+    private(set) var isLatin = false
+    var fullWidthDigits = false
 
     public init() {}
 
@@ -51,12 +51,16 @@ public struct RomajiBuffer: Sendable, Equatable {
     }
 
     var elements: [Element] { before + after }
-    public var isEmpty: Bool { before.isEmpty && after.isEmpty && pending.isEmpty }
+    var isEmpty: Bool { before.isEmpty && after.isEmpty && pending.isEmpty }
     public var kana: String { elements.map(\.kana).joined() }
-    public var typed: String { before.map(\.typed).joined() + pending + after.map(\.typed).joined() }
-    public var hasStrayLetters: Bool { before.contains(where: \.isStray) || after.contains(where: \.isStray) }
-    public var cursor: Int { before.reduce(0) { $0 + $1.kana.count } }
-    public var isCursorAtEnd: Bool { after.isEmpty }
+    var typed: String { before.map(\.typed).joined() + pending + after.map(\.typed).joined() }
+    var hasStrayLetters: Bool { before.contains(where: \.isStray) || after.contains(where: \.isStray) }
+    var cursor: Int { before.reduce(0) { $0 + $1.kana.count } }
+    var isCursorAtEnd: Bool { after.isEmpty }
+    /// 入力途中の子音が残っている（末尾の n は「ん」になるため数えない）
+    var hasHalfConsonant: Bool { !pending.isEmpty && pending != "n" }
+    /// 末尾の n を「ん」とみなした読み
+    var kanaWithFinalN: String { kana + (pending == "n" ? "ん" : "") }
 
     public mutating func insert(_ ch: Character) {
         if ch.isASCII, ch.isUppercase {
@@ -72,13 +76,13 @@ public struct RomajiBuffer: Sendable, Equatable {
         if Self.addresses.contains(where: typed.hasSuffix) { turnIntoLatin() }
     }
 
-    public mutating func insertLiteral(_ kana: String, typed: Character) {
+    mutating func insertLiteral(_ kana: String, typed: Character) {
         flush()
         before.append(.init(kana: kana, typed: String(typed)))
     }
 
     /// 「iPhone」の i や「macOS」の mac のように、続く大文字と合わせて英字とみなせるか
-    public var isLatinHead: Bool {
+    var isLatinHead: Bool {
         after.isEmpty && before.count <= 2 && !isLatin
             && (["i", "e"].contains(typed) || !pending.isEmpty && !pending.hasPrefix("n"))
     }
@@ -99,7 +103,7 @@ public struct RomajiBuffer: Sendable, Equatable {
         return piece
     }
 
-    public mutating func turnIntoLatin() {
+    mutating func turnIntoLatin() {
         let t = typed
         before = t.map { .init(kana: String($0), typed: String($0)) }
         after = []
@@ -107,7 +111,7 @@ public struct RomajiBuffer: Sendable, Equatable {
         isLatin = true
     }
 
-    public mutating func deleteBackward() {
+    mutating func deleteBackward() {
         if !pending.isEmpty {
             pending.removeLast()
         } else if var last = before.popLast() {
@@ -154,7 +158,7 @@ public struct RomajiBuffer: Sendable, Equatable {
         }
     }
 
-    var isAtLetter: Bool { (before.last ?? after.first)?.kana.allSatisfy { $0.isASCII && $0.isLetter } == true }
+    var isAtLetter: Bool { (before.last ?? after.first)?.kana.allSatisfy(\.isLatinLetter) == true }
 
     var isHalfTyped: Bool { elements.allSatisfy(\.isStray) && RomajiTable.prefixes.contains(typed) }
 
@@ -175,7 +179,8 @@ public struct RomajiBuffer: Sendable, Equatable {
     private func isShortened(_ i: Int) -> Bool {
         guard before[i].typed == "n", i + 1 < before.count else { return false }
         let next = before[i + 1].typed
-        return next.count > 1 && next.first == "n" && next != "nn"
+        // nyi（にぃ）は、n を除いた yi がローマ字に無いため読み替えられない
+        return next.count > 1 && next.first == "n" && next != "nn" && RomajiTable.map[String(next.dropFirst())] != nil
     }
 
     /// 「んあ」と「んな」を入れ替える
@@ -248,7 +253,7 @@ public struct RomajiBuffer: Sendable, Equatable {
 
     // MARK: カーソル
 
-    public mutating func moveCursor(by d: Int) {
+    mutating func moveCursor(by d: Int) {
         flush()
         for _ in 0..<abs(d) {
             if d < 0 {
@@ -266,18 +271,18 @@ public struct RomajiBuffer: Sendable, Equatable {
         }
     }
 
-    public mutating func moveCursorToStart() {
+    mutating func moveCursorToStart() {
         flush()
         after = before + after
         before = []
     }
-    public mutating func moveCursorToEnd() {
+    mutating func moveCursorToEnd() {
         flush()
         before += after
         after = []
     }
 
-    public mutating func removeFirst(_ n: Int) -> RomajiBuffer {
+    mutating func removeFirst(_ n: Int) -> RomajiBuffer {
         let parts = split([n, kana.count - n])
         let old = pending
         self = parts[1]
@@ -285,7 +290,7 @@ public struct RomajiBuffer: Sendable, Equatable {
         return parts[0]
     }
 
-    public mutating func removeFirst(typed n: Int) -> RomajiBuffer? {
+    mutating func removeFirst(typed n: Int) -> RomajiBuffer? {
         let old = pending
         guard let parts = split(typed: [n, elements.reduce(0) { $0 + $1.typed.count } - n]) else { return nil }
         self = parts[1]
@@ -296,7 +301,7 @@ public struct RomajiBuffer: Sendable, Equatable {
     // MARK: 文節ごとの切り分け
 
     /// 「きゃ」の途中で分割する場合は、1文字ずつのローマ字に直す
-    public func split(_ counts: [Int]) -> [RomajiBuffer] {
+    func split(_ counts: [Int]) -> [RomajiBuffer] {
         var rest = elements
         var out: [RomajiBuffer] = []
         for n in counts {
@@ -322,7 +327,7 @@ public struct RomajiBuffer: Sendable, Equatable {
     }
 
     /// commit|sita の tsi（つぃ）のように区切りをまたぐ場合は、前を英字に戻し、後ろを読み直す
-    public func split(typed counts: [Int]) -> [RomajiBuffer]? {
+    func split(typed counts: [Int]) -> [RomajiBuffer]? {
         var rest = elements
         var out: [RomajiBuffer] = []
         for n in counts {
@@ -353,16 +358,14 @@ public struct RomajiBuffer: Sendable, Equatable {
         return rest.isEmpty ? out : nil
     }
 
-    public mutating func append(_ other: RomajiBuffer) {
+    mutating func append(_ other: RomajiBuffer) {
         flush()
         before += after + other.elements
         after = []
         pending = other.pending
     }
 
-    public mutating func leaveLatin() { isLatin = false }
-
-    public func keystrokes(in range: Range<Int>) -> String {
+    func keystrokes(in range: Range<Int>) -> String {
         split([range.lowerBound, range.count])[1].elements.map(\.typed).joined()
     }
 

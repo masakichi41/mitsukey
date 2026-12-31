@@ -97,9 +97,9 @@ extension Session {
 
     var finalReading: String? {
         guard !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, !convertsRomaji, !isMixedCurrent,
-            buffer.pending.isEmpty || buffer.pending == "n"
+            !buffer.hasHalfConsonant
         else { return nil }
-        let r = buffer.kana + (buffer.pending == "n" ? "ん" : "")
+        let r = buffer.kanaWithFinalN
         return r.count > 1 ? r : nil
     }
 
@@ -137,7 +137,7 @@ extension Session {
 
     mutating func commit(_ s: [Segment]) -> [Effect] {
         let s = s + segmentsAfterEdit
-        let t = s.map(\.surface).joined()
+        let t = s.surface
         committed += s
         typed.append(t.withPlainMarks)
         last = s.map(\.asTyped)
@@ -162,6 +162,8 @@ extension Session {
         pendingSelection = nil
         committed = []
         startRun()
+        // 次の文で同じローマ字を入力したときに、かなに戻した語として扱わない
+        kanaKeys = ""
         isConverting = false
         insertsAfterFocus = false
         segments = []
@@ -190,7 +192,7 @@ extension Session {
     /// 直前に確定した文の再変換（かなキー2回、⌃⇧R、⌃delete）
     public mutating func reconvertLast(left: String? = nil) -> [Effect] {
         guard isEmpty, !last.isEmpty else { return [] }
-        let t = last.map(\.surface).joined()
+        let t = last.surface
         if let left {
             typed = TypedText(options.punctuation.read(left))
         } else if context.hasSuffix(t.withPlainMarks) {
@@ -205,12 +207,13 @@ extension Session {
 
     /// クライアントで選択した文字列の再変換
     public mutating func reconvert(_ words: [Word], left: String) -> [Effect] {
-        guard isEmpty, !words.isEmpty else { return [] }
         let words = words.map(options.punctuation.read)
+        // 読みが空の語は文節にならないため、文節が1つも無いことがある
+        let clauses = ClauseSplitter.split(words)
+        guard isEmpty, !clauses.isEmpty else { return [] }
         typed = TypedText(options.punctuation.read(left))
         last = []
-        begin(
-            ClauseSplitter.split(words).map { Segment(keys: RomajiBuffer(spelling: $0.reading), words: $0) }, focus: 0)
+        begin(clauses.map { Segment(keys: RomajiBuffer(spelling: $0.reading), words: $0) }, focus: 0)
         original = words.surface
         stateBeforeConversion = nil
         originalMarks = words.surface.filter(Punctuation.isMark)

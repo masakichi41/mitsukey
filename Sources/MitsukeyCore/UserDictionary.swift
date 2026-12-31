@@ -18,7 +18,7 @@ public struct UserWord: Sendable, Hashable, Codable {
         self.surface = surface
     }
 
-    public var isLatin: Bool { reading.allSatisfy { $0.isASCII && $0.isLetter } }
+    public var isLatin: Bool { reading.allSatisfy(\.isLatinLetter) }
 
     /// 入力中の変換にも使うか（false の場合は候補にだけ出す）
     /// 短い読みを入力するたびに「よろしくお願いします」のような長い語に変わるのを防ぐ

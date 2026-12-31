@@ -2,52 +2,6 @@
 extension Session {
     // MARK: 候補の収集
 
-    public mutating func fired(_ timer: Timer, token: Int) -> [Effect] {
-        switch timer {
-        case .lull:
-            guard token == self.token else { return [] }
-            // 文の途中では続きがすでにあるため予測しない
-            wantsPrediction = options.predicts && !isAfterDelete && segmentsAfterEdit.isEmpty
-            // 読みモデルを順番に使うため、訂正を先に依頼する（入力ミスの場合は予測が役に立たない）
-            return askFix() + askPrediction() + [.timer(.pause, token: token)]
-        case .pause where isOpen:
-            // 子音の入力途中はカーソルを残す
-            guard token == self.token, isOpenChanged, editedPreview == nil, wait == nil,
-                buffer.pending.isEmpty || buffer.pending == "n"
-            else { return [] }
-            var s = self
-            s.isRehearsing = true
-            rehearsal = [s]
-            return rehearse { _ in [] }
-        case .pause:
-            guard token == self.token, !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, !isPaused else {
-                return []
-            }
-            isPaused = true
-            takeHeld()
-            let fix = askFix()
-            if convertsRomaji || isMixedCurrent {
-                if let m = mixed, m.keys == buffer.typed, buffer.pending.isEmpty { mixedShown = m }
-                suggestKeys()
-                return (takeEarlyFix() ?? []) + fix
-            }
-            // 文節を削除した直後は削除前の変換が残っているため、現在の読みで選び直す
-            if let l = live, l.candidates.first?.reading != l.reading {
-                live = nil
-                guard let c = conversion(buffer.kana) else { return ask(buffer.kana) }
-                return apply(c)
-            }
-            // 削除の直後は編集中とみなして表示を変えない（Apple の日本語入力と同じ）
-            if !isAfterDelete { relax() }
-            wantsSuggestion = !isAfterDelete
-            return suggest() + fix
-        case .wait:
-            guard token == waitToken, wait != nil else { return [] }
-            miss()
-            return giveUp()
-        }
-    }
-
     /// 訂正、Place の候補、続きの予測の順に集める（1つのウィンドウには同じ箇所の候補だけを出す）
     /// 続きの入力を待たせないよう、変換の依頼は1件ずつ行う
     mutating func suggest() -> [Effect] {
@@ -70,10 +24,10 @@ extension Session {
             }
         }
         // 予測は末尾の1〜2文節が対象のため、置き換える箇所と一致する場合だけ混ぜる
-        let start = convertedSegments[from...].reduce(0) { $0 + $1.reading.count } + tailStart(c)
+        let start = convertedSegments[from...].readingCount + tailStart(c)
         let isSame =
             p.range.upperBound == p.clauses.count
-            && p.clauses[..<p.range.lowerBound].reduce(0) { $0 + $1.reading.count } == start
+            && p.clauses[..<p.range.lowerBound].readingCount == start
         rows = Suggestions.ordered(
             rows, predictions: isSame ? predictions(p.reading) : [], reading: p.reading, isWhole: p.isRegistered)
         guard !rows.isEmpty else { return suggestTail(c) }
@@ -94,11 +48,8 @@ extension Session {
         }
         wantsSuggestion = false
         let visible = String((text(upTo: buffer.kana.count) + buffer.pending).dropFirst(text(upTo: start).count))
-        var at = 0
-        let tails = ClauseSplitter.split(c.candidates[0].words).filter { clause in
-            defer { at += clause.reading.count }
-            return at >= start
-        }
+        let clauses = ClauseSplitter.split(c.candidates[0].words)
+        let tails = zip(clauses, clauses.readingStarts).filter { $0.1 >= start }.map(\.0)
         let rows = Suggestions.rows(
             visible: visible, reading: tail, head: tails.count > 1 ? tails[0].reading.count : 0, choices: all,
             corrected: shownFix.flatMap { Typo.row($0, from: start) }, predictions: predictions(tail))
@@ -125,7 +76,7 @@ extension Session {
             rows.isEmpty
             ? nil
             : .tail(
-                start: before.reduce(0) { $0 + $1.reading.count }, before: before.map(\.surface).joined(),
+                start: before.readingCount, before: before.surface,
                 shown: tail.surface, rows: rows)
     }
 
@@ -134,7 +85,7 @@ extension Session {
     /// 子音の入力途中は続きを絞り込めないため予測しない
     mutating func askPrediction() -> [Effect] {
         guard wantsPrediction, !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, buffer.isCursorAtEnd,
-            buffer.pending.isEmpty || buffer.pending == "n"
+            !buffer.hasHalfConsonant
         else { return [] }
         func past(_ typed: String) -> [Choice] {
             phrases.continuing(typed, limit: 2, without: options.hidden).map { Choice($0) }
@@ -145,7 +96,7 @@ extension Session {
             guard let all = mixedPieces else { return [] }
             let typed = all.suffix(2).flatMap(\.words).reading
             q = .init(
-                reading: "", left: left + all.map(\.surface).joined().withPlainMarks, typed: typed, before: "",
+                reading: "", left: left + all.surface.withPlainMarks, typed: typed, before: "",
                 past: past(typed))
             guard !q.past.isEmpty else { return [] }
         } else {
@@ -217,7 +168,7 @@ extension Session {
     }
 
     /// 入力の停止時に変換する読み（末尾の n は「ん」とみなす）
-    var pausedReading: String { buffer.kana + (buffer.pending == "n" ? "ん" : "") }
+    var pausedReading: String { buffer.kanaWithFinalN }
 
     /// 届いた訂正をサジェストウィンドウの先頭に出す（入力中の表示は変えない）
     public mutating func corrected(_ fix: Typo.Fix, keys: String, left: String) -> [Effect] {
@@ -229,8 +180,7 @@ extension Session {
         var fix = fix
         fix.words = options.keeping(ClauseSplitter.cut(fix.words.withTypedWidths))
         let now = conversion(pausedReading)
-        guard isPaused, !isConverting, !isEditingKana, kanaFrom == nil, wait == nil, keys == buffer.plainKeys,
-            left == self.left,
+        guard !isConverting, !isEditingKana, kanaFrom == nil, wait == nil, keys == buffer.plainKeys, left == self.left,
             let (start, row) = Typo.row(
                 fix, clauses: now?.candidates.first.map { ClauseSplitter.split($0.words) } ?? [])
         else { return [] }
@@ -278,7 +228,7 @@ extension Session {
         let corrected = shownFix.map { Typo.keys($0, from: start, fullWidthDigits: options.fullWidthDigits) }
         // 入力途中の子音（会議k）は候補を選ぶと捨て、↑で戻ると復元する
         var extra = ""
-        if !buffer.pending.isEmpty, buffer.pending != "n", corrected == nil, !convertsRomaji {
+        if buffer.hasHalfConsonant, corrected == nil, !convertsRomaji {
             extra = buffer.takePending().kana
         }
         buffer.flush()
@@ -328,11 +278,5 @@ extension Session {
         list = Popup(rows: above + rows, selected: nil, first: above.count, offset: offset(of: focus))
         list!.isSuggestion = true
         select(above.count)
-    }
-
-    func join(_ s: [Segment]) -> Segment {
-        var keys = s[0].keys
-        for x in s.dropFirst() { keys.append(x.keys) }
-        return Segment(keys: keys, words: s.flatMap(\.words))
     }
 }
