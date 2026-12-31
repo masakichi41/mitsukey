@@ -1,4 +1,12 @@
 //! Mitsume を Swift から呼ぶための C API（結果は JSON）
+//!
+//! # Safety
+//! `mitsukey_engine_*` に渡すポインタは、どの関数でも次の条件を満たすこと
+//! - エンジンは、`mitsukey_engine_open` が返してまだ閉じていないものか NULL
+//! - 文字列は、NUL で終わり、呼び出しの間は変更されないものか NULL
+//! - 同じエンジンを複数のスレッドから同時に呼ばない
+// 上の条件は全関数に共通のため、関数ごとには書かない
+#![allow(clippy::missing_safety_doc)]
 use learned::Learned;
 use mitsume_core::engine::{Candidate, Conversion, FILTER, SPELLING, TYPED_LIKE};
 use mitsume_core::features::UNK;
@@ -126,9 +134,11 @@ fn guarded(f: impl FnOnce() -> Result<Value, String>) -> *mut c_char {
 pub unsafe extern "C" fn mitsukey_engine_open(model_dir: *const c_char, gpu: bool, threads: i32) -> *mut Engine {
     let dir = text(model_dir).to_owned();
     catch_unwind(move || {
-        let mut o = RuntimeOptions::default();
-        o.n_threads = threads;
-        o.device = if gpu { DeviceMode::Gpu } else { DeviceMode::Cpu };
+        let o = RuntimeOptions {
+            n_threads: threads,
+            device: if gpu { DeviceMode::Gpu } else { DeviceMode::Cpu },
+            ..Default::default()
+        };
         let mut rt = GgmlRuntime::open(Path::new(&dir), o).map_err(|e| eprintln!("mitsukey-engine: {e}")).ok()?;
         // 全角の数字は、Swift 側が設定に応じて変換する
         rt.set_style(Style { numerals: UNSET, alnum_width: HALF, symbol_width: UNSET, native_counts: UNSET });
@@ -464,7 +474,7 @@ pub unsafe extern "C" fn mitsukey_engine_convert(
     let (rt, context, input) = (&mut *rt, text(context), text(input));
     guarded(|| {
         let (list, conv) = converted(rt, context, input, keys, limit as usize)?;
-        let mut out: Vec<(f32, Vec<(String, usize, usize)>)> = vec![];
+        let mut out: Vec<(f32, Words)> = vec![];
         for c in &list {
             // 言語モデルで並べ替えた後は conv 内の番号とずれるため、候補の path から語に分ける
             let segments = conv.path_segments(&c.path);

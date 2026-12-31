@@ -10,9 +10,7 @@ mod lm;
 
 fn main() -> Result<(), String> {
     let a: Vec<String> = std::env::args().collect();
-    let mut o = RuntimeOptions::default();
-    o.device = DeviceMode::Cpu;
-    o.n_threads = 1;
+    let o = RuntimeOptions { device: DeviceMode::Cpu, n_threads: 1, ..Default::default() };
     let mut rt = GgmlRuntime::open(std::path::Path::new(&a[1]), o)?;
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     for l in std::fs::read_to_string(&a[2]).map_err(|e| e.to_string())?.lines() {

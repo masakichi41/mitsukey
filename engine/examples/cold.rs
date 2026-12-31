@@ -16,8 +16,8 @@ extern "C" {
 fn main() -> Result<(), String> {
     unsafe { pthread_set_qos_class_self_np(0x21, 0) }; // 実アプリと同じ、入力用の優先度
     let a: Vec<String> = std::env::args().collect();
-    let mut o = RuntimeOptions::default();
-    o.device = if a[4] == "gpu" { DeviceMode::Gpu } else { DeviceMode::Cpu };
+    let o =
+        RuntimeOptions { device: if a[4] == "gpu" { DeviceMode::Gpu } else { DeviceMode::Cpu }, ..Default::default() };
     let mut rt = GgmlRuntime::open(std::path::Path::new(&a[1]), o)?;
     let text = std::fs::read_to_string(&a[2]).map_err(|e| e.to_string())?;
     let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split('\t').collect()).collect();
