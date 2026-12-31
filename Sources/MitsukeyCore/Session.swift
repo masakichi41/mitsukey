@@ -470,32 +470,3 @@ public struct Session: Sendable {
         return Segment(keys: keys, words: s.flatMap(\.words))
     }
 }
-
-extension Candidate {
-    /// 語の途中で切れる場合は nil
-    func removingFirst(_ n: Int) -> Candidate? {
-        var at = 0
-        var rest = words[...]
-        while at < n, let w = rest.first {
-            at += w.reading.count
-            rest = rest.dropFirst()
-        }
-        return at == n && !rest.isEmpty ? Candidate(words: Array(rest), score: score) : nil
-    }
-
-    func prefix(_ n: Int) -> Candidate {
-        var at = 0
-        return Candidate(
-            words: Array(
-                words.prefix {
-                    at += $0.reading.count
-                    return at <= n
-                }), score: score)
-    }
-}
-
-extension ReadingStats {
-    func removingFirst(_ n: Int) -> ReadingStats {
-        ReadingStats(next: Array(next.dropFirst(n)), logp: Array(logp.dropFirst(n)))
-    }
-}
