@@ -1,9 +1,9 @@
 /// 中間層が1つの小さなニューラルネットワークの重み
-public struct JudgeWeights: Sendable, Codable {
-    public var mean: [Double], scale: [Double]
+public struct JudgeWeights: Sendable {
+    var mean: [Double], scale: [Double]
     /// hidden の各行と out の末尾はバイアス
-    public var hidden: [[Double]]
-    public var out: [Double]
+    var hidden: [[Double]]
+    var out: [Double]
 
     func probability(_ f: [Double]) -> Double {
         let x = zip(f, zip(mean, scale)).map { ($0 - $1.0) / $1.1 } + [1]

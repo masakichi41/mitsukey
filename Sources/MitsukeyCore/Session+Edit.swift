@@ -55,7 +55,7 @@ extension Session {
         return unfold(at: cursor < 0 ? segments[..<focus].reduce(1) { $0 + $1.reading.count } : cursor)
     }
 
-    public var isOpenChanged: Bool {
+    var isOpenChanged: Bool {
         guard let old = opened else { return false }
         return !buffer.pending.isEmpty
             || buffer.kana != (KeyWord.words(of: old).map { RomajiBuffer(showing: $0).kana } ?? old.reading)

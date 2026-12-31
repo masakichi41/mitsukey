@@ -79,7 +79,7 @@ public struct Phrases: Sendable, Equatable {
     }
 
     /// 1つの文から短い候補と3文節までの長い候補を取り出し、頻度と新しさの順に並べる
-    public func continuing(_ typed: String, limit: Int, without: [Word] = []) -> [[Word]] {
+    func continuing(_ typed: String, limit: Int, without: [Word] = []) -> [[Word]] {
         guard typed.count >= Self.minimumReadingLength else { return [] }
         let typed = Array(typed.utf8)
         var found: [String: (words: [Word], count: Int, last: Int)] = [:]

@@ -21,7 +21,7 @@ public struct Popup: Sendable, Equatable {
         top = first
     }
 
-    public var visibleRows: Int { isFull ? 9 : 5 }
+    var visibleRows: Int { isFull ? 9 : 5 }
     /// ウィンドウの高さに使う行数（候補が少ない場合は空行を出さない）
     public var drawnRows: Int { max(1, min(visibleRows, rows.count - top)) }
     /// 記録と試験用（* は選択中の行、ⓘ は訂正の候補）

@@ -1,11 +1,11 @@
 /// 変換の文脈に使う直前の入力（文体も手がかりになるため、話題が変わっても残す）
-public struct TypedText: Sendable, Equatable {
+struct TypedText: Sendable, Equatable {
     /// これより長くしても変換精度は上がらない
     static let limit = 40
     /// カーソル前の文がこの文字数以上あれば、入力した文は使わない
     static let enough = 20
 
-    public private(set) var text = ""
+    private(set) var text = ""
     /// 文が終わった後、まだ何も入力していない
     private var isEnded = false
 

@@ -37,9 +37,9 @@ public struct Session: Sendable {
     }
 
     /// 変換済みの文節がこの数に達したら先頭から確定する（Apple の日本語入力と同じ）
-    public static let settledLimit = 5
+    static let settledLimit = 5
     /// 続きの入力で表記が変わってよい末尾のまとまりの数（「確認してください」で1つ）
-    public static let movableLimit = 2
+    static let movableLimit = 2
     /// 「nn」の別の読み方とのスコア差がこれ以上なら読みを確定する
     static let clearLead = 5.0
 
@@ -133,10 +133,10 @@ public struct Session: Sendable {
     var stateBeforeEdit: Snapshot?
     /// 編集中の文節の元の形（編集中の内容は buffer にある）
     var opened: Segment?
-    public var isEditing: Bool { !segmentsAfterEdit.isEmpty || opened != nil }
-    public var isOpen: Bool { opened != nil }
+    var isEditing: Bool { !segmentsAfterEdit.isEmpty || opened != nil }
+    var isOpen: Bool { opened != nil }
     /// カーソル前後の読み（検証ツール用）
-    public var around: (before: String, after: String) {
+    var around: (before: String, after: String) {
         (
             convertedSegments.map(\.reading).joined() + buffer.kana.prefix(buffer.cursor) + buffer.pending,
             buffer.kana.dropFirst(buffer.cursor) + segmentsAfterEdit.map(\.reading).joined()
@@ -154,8 +154,8 @@ public struct Session: Sendable {
     // MARK: 文節と候補の選択
 
     var isConverting = false
-    public internal(set) var segments: [Segment] = []
-    public internal(set) var focus = 0
+    var segments: [Segment] = []
+    var focus = 0
     var list: Popup?
     var wantsList = false
     /// スペースで変換を始めた場合に表示が変わらないままになるのを防ぐ
@@ -224,7 +224,7 @@ public struct Session: Sendable {
     }
     public var isWaiting: Bool { wait != nil }
     /// 未確定文字列全体の読み（検証ツール用、表記と読みが食い違う文節があれば nil）
-    public var reading: String? {
+    var reading: String? {
         let s = (isConverting ? segments : convertedSegments).map(\.asTyped)
         guard
             (s + segmentsAfterEdit).allSatisfy({
