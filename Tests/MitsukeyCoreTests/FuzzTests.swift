@@ -483,6 +483,12 @@ import Testing
                 case 12 where isChoosing:
                     press([.shiftLeft, .shiftRight][dice.roll(2)])
                     press(.enter)
+                    // 文の途中でスペースから変換した場合は、確定せずに文末に戻る
+                    // 編集はここで終わり、以後の esc はこの時点までしか戻らない
+                    if !isChoosing, !r.s.isEditing {
+                        now = Place(left: now.text, right: "", done: now.done)
+                        origin = nil
+                    }
                     press(.left)
                     walk()
                 case 13,
