@@ -137,7 +137,7 @@ extension Session {
 
     mutating func commit(_ s: [Segment]) -> [Effect] {
         let s = s + segmentsAfterEdit
-        let t = s.map(\.surface).joined()
+        let t = s.surface
         committed += s
         typed.append(t.withPlainMarks)
         last = s.map(\.asTyped)
@@ -190,7 +190,7 @@ extension Session {
     /// 直前に確定した文の再変換（かなキー2回、⌃⇧R、⌃delete）
     public mutating func reconvertLast(left: String? = nil) -> [Effect] {
         guard isEmpty, !last.isEmpty else { return [] }
-        let t = last.map(\.surface).joined()
+        let t = last.surface
         if let left {
             typed = TypedText(options.punctuation.read(left))
         } else if context.hasSuffix(t.withPlainMarks) {

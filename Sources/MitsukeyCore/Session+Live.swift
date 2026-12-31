@@ -69,7 +69,7 @@ extension Session {
         while let i = convertedSegments.firstIndex(where: \.isUnresolved) {
             let key = Asked(
                 reading: convertedSegments[i].reading,
-                left: context + convertedSegments[..<i].map(\.surface).joined().withPlainMarks)
+                left: context + convertedSegments[..<i].surface.withPlainMarks)
             guard let c = conversions[key] else {
                 return asked.insert(key).inserted
                     ? [.convert(reading: key.reading, left: key.left, isAhead: false)] : []
@@ -445,6 +445,6 @@ extension Session {
                     let r = readings.removeFirst()
                     return Word(g[i].surface, g[i].isSpelled ? r : own?[i].kana ?? r)
                 }, isForgotten: isKanaTail && n == groups.count - 1)
-        } + keys.dropFirst(groups.count).map { Segment(keys: $0, words: [Word($0.kana, $0.kana)], isUnresolved: true) }
+        } + keys.dropFirst(groups.count).map { Segment(kana: $0, isUnresolved: true) }
     }
 }

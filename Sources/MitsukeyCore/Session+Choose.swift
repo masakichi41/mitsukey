@@ -2,7 +2,7 @@ extension Session {
     // MARK: 候補の一覧
 
     func offset(of i: Int) -> Int { segments[..<i].reduce(0) { $0 + $1.surface.utf16.count } }
-    var leftOfFocus: String { context + segments[..<focus].map(\.surface).joined().withPlainMarks }
+    var leftOfFocus: String { context + segments[..<focus].surface.withPlainMarks }
 
     /// 選択中の文節の候補を表示する
     mutating func showCandidates() -> [Effect] {
@@ -17,7 +17,7 @@ extension Session {
         let now = segments[focus].surface
         let isOnly =
             segments.count - followingCount - editStart == 1 && !segments[focus].keys.isLatin
-            && !segments[focus].words.contains(where: \.isSpelled)
+            && !segments[focus].hasSpelledWord
         if wantsChange,
             changing?.place.ideas.isEmpty
                 ?? (isOnly || now.isAllHiragana
@@ -56,7 +56,7 @@ extension Session {
 
     /// 候補の上に隠れる行（半角英字、全角英字、半角カタカナ、カタカナ、ひらがな、表示中の変換）
     func rowsAbove(_ s: Segment, shown: Choice) -> [Choice] {
-        if s.words.contains(where: \.isSpelled) { return [shown] }
+        if s.hasSpelledWord { return [shown] }
         let typed = s.keys.keystrokes(in: 0..<s.reading.count)
         let kana = Script.allCases.reversed().map { x in
             var c = Choice(x.text(reading: s.reading, typed: typed), s.reading)
@@ -143,7 +143,7 @@ extension Session {
         case .right: return move(to: focus + 1)
         case .optionLeft, .optionRight:
             segments = segments.map(\.asTyped)
-            let from = segments[..<focus].reduce(0) { $0 + $1.reading.count }
+            let from = segments[..<focus].readingCount
             return unfold(at: key == .optionLeft ? from + segments[focus].reading.count - 1 : from + 1)
         case .home:
             if isOpen {
@@ -368,7 +368,7 @@ extension Session {
         var next = segments
         next.replaceSubrange(
             focus..<(focus + parts.count),
-            with: split.map { Segment(keys: $0, words: [Word($0.kana, $0.kana)], isChosen: true, isUnresolved: true) })
+            with: split.map { Segment(kana: $0, isChosen: true, isUnresolved: true) })
         list = nil
         wantsList = false
         replacedSegments = []
@@ -380,7 +380,7 @@ extension Session {
     /// 候補が届いていない文節があれば、その依頼を返す
     mutating func resolve(_ s: inout [Segment]) -> [Effect]? {
         for i in s.indices where s[i].isUnresolved {
-            let l = context + s[..<i].map(\.surface).joined().withPlainMarks
+            let l = context + s[..<i].surface.withPlainMarks
             guard let c = lists[Asked(reading: s[i].reading, left: l)]?.first else {
                 return askList(s[i].reading, left: l)
             }

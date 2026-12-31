@@ -3,7 +3,7 @@ extension Session {
 
     /// 選択中の文節の編集を始める（at は文の先頭からの読みの文字数）
     mutating func unfold(at: Int) -> [Effect] {
-        let from = segments[..<focus].reduce(0) { $0 + $1.reading.count }
+        let from = segments[..<focus].readingCount
         let all = segments
         let i = focus
         let before = stateBeforeEdit ?? stateBeforeConversion
@@ -34,13 +34,13 @@ extension Session {
 
     /// 英単語の末尾で分けると読みの文字数が変わる（tsu の「つ」→ t と「す」）
     var runLength: Int {
-        (convertsRomaji || isMixedCurrent ? mixedPieces : nil).map { $0.reduce(0) { $0 + $1.reading.count } }
+        (convertsRomaji || isMixedCurrent ? mixedPieces : nil).map { $0.readingCount }
             ?? pausedReading.count
     }
 
     /// ⌥←→でカーソルの隣の文節の編集を始める（文末ではどちらも最後の文節）
     mutating func openNear(_ isLeft: Bool) -> [Effect] {
-        let at = convertedSegments.reduce(0) { $0 + $1.reading.count } + runLength
+        let at = convertedSegments.readingCount + runLength
         if isLeft, at == 0 { return [] }
         pendingSelection = isLeft ? (at - 1, at - 1) : segmentsAfterEdit.isEmpty ? (at - 1, -1) : (at, at + 1)
         insertsAfterFocus = true
@@ -83,17 +83,17 @@ extension Session {
             rehearsal = [s]
             return asks + more + rehearse { _ in [] }
         }
-        let rest = segmentsAfterEdit.reduce(0) { $0 + $1.reading.count }
+        let rest = segmentsAfterEdit.readingCount
         // 前後の読みは変わらないため、その長さから編集した文節の範囲を求める
-        let from = convertedSegments.reduce(0) { $0 + $1.reading.count }
-        let to = all.reduce(0) { $0 + $1.reading.count } - rest
+        let from = convertedSegments.readingCount
+        let to = all.readingCount - rest
         var at = 0
         let edited = all.indices.filter { i in
             defer { at += all[i].reading.count }
             return at < to && at + all[i].reading.count > from
         }
         // かなのまま変わらない場合はカーソルを残す
-        guard let a = edited.first, let b = edited.last, all.map(\.surface).joined() != composed.text else { return [] }
+        guard let a = edited.first, let b = edited.last, all.surface != composed.text else { return [] }
         editedPreview = (all, a..<(b + 1))
         return []
     }
@@ -116,16 +116,16 @@ extension Session {
             startRun()
             convertedSegments.append(
                 keys.kana == old.surface || !keys.isLatin
-                    ? old : Segment(keys: keys, words: [Word(keys.kana, keys.kana)]))
+                    ? old : Segment(kana: keys))
             return
         }
-        let isEnglish = old.words.contains(where: \.isSpelled)
+        let isEnglish = old.hasSpelledWord
         if isEnglish {
             keys = RomajiBuffer(typing: keys.typed, fullWidthDigits: options.fullWidthDigits)
             keys.flush()
         }
         startRun()
-        rejoin(Segment(keys: keys, words: [Word(keys.kana, keys.kana)]))
+        rejoin(Segment(kana: keys))
         if isEnglish { english = .keys }
     }
 
@@ -134,8 +134,7 @@ extension Session {
     mutating func rejoin(_ s: Segment) {
         func near(_ x: Segment?) -> Segment? {
             x.flatMap {
-                $0.isDecided || s.keys.hasStrayLetters || $0.keys.hasStrayLetters || $0.words.reading != $0.reading
-                    ? nil : $0
+                $0.canRejoin && !s.keys.hasStrayLetters ? $0 : nil
             }
         }
         let before = near(convertedSegments.last)
@@ -173,8 +172,8 @@ extension Session {
 
     /// ←→で文節を選ぶ（文の途中では編集箇所の前か後ろ）
     mutating func walk(_ d: Int) -> [Effect] {
-        let from = convertedSegments[..<editStart].reduce(0) { $0 + $1.reading.count }
-        let to = convertedSegments.reduce(0) { $0 + $1.reading.count } + runLength
+        let from = convertedSegments[..<editStart].readingCount
+        let to = convertedSegments.readingCount + runLength
         if rejoinEdit() { pendingSelection = (d < 0 ? max(0, from - 1) : to, nil) }
         insertsAfterFocus = options.editsInPlace
         return enter(last: d < 0)
@@ -200,7 +199,7 @@ extension Session {
 
     /// nil の場合は通常のキー処理に進む
     mutating func handleOpened(_ key: Key) -> [Effect]? {
-        let from = convertedSegments.reduce(0) { $0 + $1.reading.count }
+        let from = convertedSegments.readingCount
         rehearsal = []
         switch key {
         // 表示中の変換結果から操作を続ける
@@ -223,7 +222,7 @@ extension Session {
             }
             if segmentsAfterEdit.allSatisfy(\.keys.isHalfTyped) { return returnToEnd() }
             // 英単語は編集中と編集後で読みの長さが違うため、末尾から数える
-            let rest = segmentsAfterEdit.reduce(0) { $0 + $1.reading.count }
+            let rest = segmentsAfterEdit.readingCount
             fold()
             let to = (convertedSegments + segmentsAfterEdit).reduce(buffer.kana.count) { $0 + $1.reading.count } - rest
             pendingSelection = (to, key == .optionRight ? to + 1 : nil)
@@ -231,7 +230,7 @@ extension Session {
             return enter(last: false)
         case .space where !buffer.isLatin, .down, .tab, .shiftSpace, .pageUp, .pageDown, .shiftTab:
             buffer.flush()
-            return leave(to: from + (opened!.words.contains(where: \.isSpelled) ? 0 : max(0, buffer.cursor - 1)))
+            return leave(to: from + (opened!.hasSpelledWord ? 0 : max(0, buffer.cursor - 1)))
         case .char(let c):
             if buffer.isCursorAtEnd {
                 // 末尾での入力は通常の入力として扱う（ユーザーが決めた文節は変えない）
@@ -242,7 +241,7 @@ extension Session {
                     editStart = convertedSegments.count
                 } else {
                     let keys =
-                        opened!.words.contains(where: \.isSpelled)
+                        opened!.hasSpelledWord
                         ? RomajiBuffer(typing: buffer.typed, fullWidthDigits: options.fullWidthDigits) : buffer
                     startRun()
                     buffer = keys
@@ -256,7 +255,7 @@ extension Session {
                 let n = buffer.cursor
                 let parts = buffer.split([n, buffer.kana.count - n])
                 let old = opened!
-                let isEnglish = old.words.contains(where: \.isSpelled)
+                let isEnglish = old.hasSpelledWord
                 func piece(_ k: RomajiBuffer) -> [Segment] {
                     k.isEmpty
                         ? []
@@ -353,7 +352,7 @@ extension Session {
             !pending.isEmpty && convertedSegments.last?.keys.isHalfTyped == true ? [convertedSegments.removeLast()] : []
         let tail =
             convertedSegments.suffix(2).reversed().prefix {
-                !$0.isDecided && !$0.keys.hasStrayLetters && $0.words.reading == $0.reading
+                $0.canRejoin
             }.reversed() + half
         guard !tail.isEmpty else { return effects }
         convertedSegments.removeLast(tail.count - half.count)

@@ -138,8 +138,8 @@ public struct Session: Sendable {
     /// カーソル前後の読み（検証ツール用）
     var around: (before: String, after: String) {
         (
-            convertedSegments.map(\.reading).joined() + buffer.kana.prefix(buffer.cursor) + buffer.pending,
-            buffer.kana.dropFirst(buffer.cursor) + segmentsAfterEdit.map(\.reading).joined()
+            convertedSegments.reading + buffer.kana.prefix(buffer.cursor) + buffer.pending,
+            buffer.kana.dropFirst(buffer.cursor) + segmentsAfterEdit.reading
         )
     }
     /// 文節の編集を終えた場合の表示（入力の停止時に出し、次のキーでかなに戻す）
@@ -228,20 +228,20 @@ public struct Session: Sendable {
         let s = (isConverting ? segments : convertedSegments).map(\.asTyped)
         guard
             (s + segmentsAfterEdit).allSatisfy({
-                $0.isForgotten || $0.keys.isLatin || $0.words.contains(where: \.isSpelled)
+                $0.isForgotten || $0.keys.isLatin || $0.hasSpelledWord
                     || $0.words.reading == $0.reading
             })
         else { return nil }
         if let opened {
             // 英単語はつづりのまま編集するため、読みはローマ字から求める
-            guard opened.words.contains(where: \.isSpelled) else { return around.before + around.after }
+            guard opened.hasSpelledWord else { return around.before + around.after }
             var keys = RomajiBuffer(typing: buffer.typed, fullWidthDigits: options.fullWidthDigits)
             keys.flush()
-            return s.map(\.reading).joined() + (isOpenChanged ? keys.kana : opened.reading)
-                + segmentsAfterEdit.map(\.reading).joined()
+            return s.reading + (isOpenChanged ? keys.kana : opened.reading)
+                + segmentsAfterEdit.reading
         }
-        return s.map(\.reading).joined()
-            + (isConverting ? "" : buffer.kana + buffer.pending + segmentsAfterEdit.map(\.reading).joined())
+        return s.reading
+            + (isConverting ? "" : buffer.kana + buffer.pending + segmentsAfterEdit.reading)
     }
     mutating func miss() { missed += 1 }
 
@@ -264,7 +264,7 @@ public struct Session: Sendable {
     }
 
     public var lastText: String? {
-        isEmpty && !last.isEmpty ? options.punctuation.shown(last.map(\.surface).joined()) : nil
+        isEmpty && !last.isEmpty ? options.punctuation.shown(last.surface) : nil
     }
 
     // MARK: キー入力

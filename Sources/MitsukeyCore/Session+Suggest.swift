@@ -24,10 +24,10 @@ extension Session {
             }
         }
         // 予測は末尾の1〜2文節が対象のため、置き換える箇所と一致する場合だけ混ぜる
-        let start = convertedSegments[from...].reduce(0) { $0 + $1.reading.count } + tailStart(c)
+        let start = convertedSegments[from...].readingCount + tailStart(c)
         let isSame =
             p.range.upperBound == p.clauses.count
-            && p.clauses[..<p.range.lowerBound].reduce(0) { $0 + $1.reading.count } == start
+            && p.clauses[..<p.range.lowerBound].readingCount == start
         rows = Suggestions.ordered(
             rows, predictions: isSame ? predictions(p.reading) : [], reading: p.reading, isWhole: p.isRegistered)
         guard !rows.isEmpty else { return suggestTail(c) }
@@ -79,7 +79,7 @@ extension Session {
             rows.isEmpty
             ? nil
             : .tail(
-                start: before.reduce(0) { $0 + $1.reading.count }, before: before.map(\.surface).joined(),
+                start: before.readingCount, before: before.surface,
                 shown: tail.surface, rows: rows)
     }
 
@@ -99,7 +99,7 @@ extension Session {
             guard let all = mixedPieces else { return [] }
             let typed = all.suffix(2).flatMap(\.words).reading
             q = .init(
-                reading: "", left: left + all.map(\.surface).joined().withPlainMarks, typed: typed, before: "",
+                reading: "", left: left + all.surface.withPlainMarks, typed: typed, before: "",
                 past: past(typed))
             guard !q.past.isEmpty else { return [] }
         } else {

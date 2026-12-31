@@ -47,7 +47,7 @@ extension Session {
         }
         if !buffer.pending.isEmpty, buffer.pending != "n", !convertsRomaji {
             let t = buffer.takePending()
-            trailing = Segment(keys: t, words: [Word(t.kana, t.kana)])
+            trailing = Segment(kana: t)
         }
         buffer.flush()
         if buffer.isEmpty || isEditingKana && buffer.isLatin {
@@ -56,7 +56,7 @@ extension Session {
             let s =
                 buffer.isEmpty
                 ? convertedSegments
-                : convertedSegments + [Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)])]
+                : convertedSegments + [Segment(kana: buffer)]
             return start(s, focus: entry(s.count, last: last), atEnd: last)
         }
         if convertsRomaji || isMixedCurrent {
@@ -101,8 +101,8 @@ extension Session {
         return (
             from,
             Asked(
-                reading: convertedSegments[from...].map(\.reading).joined() + kana,
-                left: context + convertedSegments[..<from].map(\.surface).joined().withPlainMarks)
+                reading: convertedSegments[from...].reading + kana,
+                left: context + convertedSegments[..<from].surface.withPlainMarks)
         )
     }
 
@@ -123,8 +123,8 @@ extension Session {
         var isRegistered = false
         /// サジェストウィンドウに出す
         var isShown = true
-        var reading: String { clauses[range].map(\.reading).joined() }
-        var text: String { clauses[range].map(\.surface).joined() }
+        var reading: String { clauses[range].reading }
+        var text: String { clauses[range].surface }
 
         func rows(_ all: [Choice]) -> [Choice] {
             var seen: Set = [text]
@@ -150,7 +150,7 @@ extension Session {
             while d.range.count > 1, isMark(d.range.upperBound - 1) {
                 d.range = d.range.lowerBound..<(d.range.upperBound - 1)
             }
-            let reading = clauses[d.range].map(\.reading).joined()
+            let reading = clauses[d.range].reading
             // 「を」に同音語はない
             guard reading != "を" else { return nil }
             d.ideas = d.ideas.compactMap { w in
@@ -188,7 +188,7 @@ extension Session {
                 ?? []
             return Place(
                 from: from, clauses: clauses, range: range,
-                before: (convertedSegments[..<from] + clauses[..<range.lowerBound]).map(\.surface).joined(),
+                before: (convertedSegments[..<from] + clauses[..<range.lowerBound]).surface,
                 ideas: of(.registered) + of(.english) + (isDoubt ? ideas + of(.spelling) : of(.spelling) + ideas)
                     + of(.marks) + of(.symbol), isDoubt: isDoubt)
         }
@@ -239,7 +239,7 @@ extension Session {
 
     /// 変換結果と表示が異なる最後の文節（かなのまま表示していた語など）
     func changed(_ p: [Segment]) -> Int? {
-        guard text(upTo: buffer.kana.count) != p.map(\.surface).joined() else { return nil }
+        guard text(upTo: buffer.kana.count) != p.surface else { return nil }
         var at = 0
         var found = 0
         for (i, x) in p.enumerated() {

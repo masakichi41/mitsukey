@@ -1,7 +1,7 @@
 extension Session {
     // MARK: 表示
 
-    var headText: String { convertedSegments.map(\.surface).joined() }
+    var headText: String { convertedSegments.surface }
     var left: String { context + headText.withPlainMarks }
 
     /// 読みの先頭 n 文字分の表示
@@ -40,9 +40,9 @@ extension Session {
     var composed: Preedit {
         if isConverting {
             // 下線は選択中の文節とその前後の3つに分ける
-            let before = segments[..<focus].map(\.surface).joined()
+            let before = segments[..<focus].surface
             let chosen = segments[focus].surface
-            let after = segments[(focus + 1)...].map(\.surface).joined()
+            let after = segments[(focus + 1)...].surface
             let parts = [
                 Preedit.Part(text: before, isFocused: false), .init(text: chosen, isFocused: true),
                 .init(text: after, isFocused: false),
@@ -55,7 +55,7 @@ extension Session {
                 editedPreview.segments[..<editedPreview.edited.lowerBound],
                 editedPreview.segments[editedPreview.edited],
                 editedPreview.segments[editedPreview.edited.upperBound...],
-            ].map { $0.map(\.surface).joined() }
+            ].map { $0.surface }
             let from = texts[0].utf16.count
             return Preedit(
                 parts: zip(texts, [false, true, false]).map { .init(text: $0, isFocused: $1) }.filter {
@@ -70,11 +70,11 @@ extension Session {
             caret = (headText + String(buffer.kana.prefix(buffer.cursor)) + buffer.pending).utf16.count
         }
         if isEditing {
-            let before = convertedSegments[..<editStart].map(\.surface).joined()
+            let before = convertedSegments[..<editStart].surface
             let parts = [
                 Preedit.Part(text: before, isFocused: false),
                 .init(text: String(all.dropFirst(before.count)), isFocused: true),
-                .init(text: segmentsAfterEdit.map(\.surface).joined(), isFocused: false),
+                .init(text: segmentsAfterEdit.surface, isFocused: false),
             ]
             return Preedit(parts: parts.filter { !$0.text.isEmpty }, selection: caret..<caret)
         }

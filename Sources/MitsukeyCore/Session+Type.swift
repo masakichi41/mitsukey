@@ -7,7 +7,7 @@ extension Session {
             // かなに戻した部分は残して続きだけを変換する
             buffer.flush()
             if !buffer.isEmpty {
-                convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)], isKept: true))
+                convertedSegments.append(Segment(kana: buffer, isKept: true))
             }
             startRun()
         } else if c.isASCII, c.isUppercase, !buffer.isLatin, !buffer.isEmpty {
@@ -74,12 +74,12 @@ extension Session {
             let t = runText
             convertedSegments.append(Segment(keys: buffer, words: [Word(t, buffer.kana)]))
         } else if buffer.kana.count == 1 {
-            convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)]))
+            convertedSegments.append(Segment(kana: buffer))
         } else if let c = conversion(buffer.kana) {
             convertedSegments += pieces(c, of: buffer)
         } else {
             effects = ask(buffer.kana)
-            convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)], isUnresolved: true))
+            convertedSegments.append(Segment(kana: buffer, isUnresolved: true))
         }
         startRun()
         return effects

@@ -34,7 +34,7 @@ public struct Segment: Sendable, Equatable {
     }
 
     /// 続きを入力しても変換し直さない文節
-    var isDecided: Bool { isChosen || isKept || isUnresolved || keys.isLatin || words.contains(where: \.isSpelled) }
+    var isDecided: Bool { isChosen || isKept || isUnresolved || keys.isLatin || hasSpelledWord }
 
     /// 末尾の句読点を別の文節に分ける
     var splittingPunctuation: [Segment] {
@@ -49,4 +49,26 @@ public struct Segment: Sendable, Equatable {
         first.words = word
         return [first, Segment(keys: k[1], words: mark)]
     }
+}
+
+extension Segment {
+    /// 変換していない、かなのままの文節
+    init(kana keys: RomajiBuffer, isChosen: Bool = false, isUnresolved: Bool = false, isKept: Bool = false) {
+        self.init(
+            keys: keys, words: [Word(keys.kana, keys.kana)], isChosen: isChosen, isUnresolved: isUnresolved,
+            isKept: isKept)
+    }
+
+    /// つづりで入力した英単語を含む
+    var hasSpelledWord: Bool { words.contains(where: \.isSpelled) }
+
+    /// 隣の文節を直したときに、つないで変換し直せる
+    var canRejoin: Bool { !isDecided && !keys.hasStrayLetters && words.reading == reading }
+}
+
+extension Sequence<Segment> {
+    var surface: String { map(\.surface).joined() }
+    var reading: String { map(\.reading).joined() }
+    /// 読みの文字数の合計
+    var readingCount: Int { reduce(0) { $0 + $1.reading.count } }
 }
