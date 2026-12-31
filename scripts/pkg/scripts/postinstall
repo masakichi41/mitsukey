@@ -1,0 +1,9 @@
+#!/bin/sh
+# ホームフォルダへのインストールのため、ログイン中のユーザーの権限で実行される
+APP="$2/@NAME@.app"
+# 旧バージョンを終了する（次のキー入力時にシステムが新しいバージョンを起動する）
+/usr/bin/pkill -f "$APP/Contents/MacOS/@NAME@"
+/usr/bin/pkill -f "$APP/Contents/Helpers/"
+# 初回はユーザーの許可を待つため、インストーラーを待たせないようバックグラウンドで実行する
+"$APP/Contents/MacOS/@NAME@" --register > /dev/null 2>&1 &
+exit 0

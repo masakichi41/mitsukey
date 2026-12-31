@@ -1,0 +1,7 @@
+.build/
+build/
+/release/
+Models/
+.DS_Store
+.vscode/
+__pycache__/

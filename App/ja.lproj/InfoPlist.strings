@@ -1,0 +1,5 @@
+/* 入力メニューとシステム設定に表示される名前 */
+"CFBundleName" = "Mitsukey";
+"CFBundleDisplayName" = "Mitsukey";
+"com.apple.inputmethod.Japanese" = "Mitsukey";
+"dev.masakichi41.inputmethod.Mitsukey.Japanese" = "Mitsukey";

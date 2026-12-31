@@ -1,0 +1,19 @@
+[package]
+name = "mitsukey-engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# scripts/build-engine.sh が、確認済みの版を取得して手を入れる
+mitsume-ggml = { path = "../.build/mitsume-engine/crates/mitsume-ggml" }
+mitsume-core = { path = "../.build/mitsume-engine/crates/mitsume-core" }
+serde_json = "1"
+
+[profile.release]
+panic = "unwind"
+
+[workspace]

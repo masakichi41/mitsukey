@@ -1,0 +1,9 @@
+zenz-v3.2-xsmall
+  Keita Miwa
+  https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf
+gpt2-small-japanese-char
+  ku-nlp
+  https://huggingface.co/ku-nlp/gpt2-small-japanese-char
+
+Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/legalcode

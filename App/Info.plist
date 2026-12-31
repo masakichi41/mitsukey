@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>ja</string>
+	<key>CFBundleDisplayName</key><string>Mitsukey</string>
+	<key>CFBundleExecutable</key><string>Mitsukey</string>
+	<!-- .inputmethod. を含めないと、入力ソースに表示されない -->
+	<key>CFBundleIdentifier</key><string>dev.masakichi41.inputmethod.Mitsukey</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>Mitsukey</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleShortVersionString</key><string>0.9.1</string>
+	<key>CFBundleVersion</key><string>17</string>
+	<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+	<key>LSMinimumSystemVersion</key><string>27.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<!-- zip、差分、cask の配布先も、scripts/release.sh が SUFeedURL から決める -->
+	<!-- SUEnableAutomaticChecks がないと、確認画面に「あとで通知」が表示されない -->
+	<key>SUEnableAutomaticChecks</key><true/>
+	<key>SUAllowsAutomaticUpdates</key><false/>
+	<key>SUPublicEDKey</key><string>cmrCF0yHyE1ZqOjz0v+VoHPCgR0DHh2K1+V7PiRQ9J8=</string>
+	<key>SUFeedURL</key><string>https://github.com/masakichi41/mitsukey/releases/latest/download/appcast.xml</string>
+	<key>InputMethodConnectionName</key><string>dev.masakichi41.inputmethod.Mitsukey_Connection</string>
+	<key>InputMethodServerControllerClass</key><string>MitsukeyInputController</string>
+	<key>TISIntendedLanguage</key><string>ja</string>
+	<key>tsInputMethodIconFileKey</key><string>menu.tiff</string>
+	<key>tsInputMethodCharacterRepertoireKey</key><array><string>Hira</string><string>Kana</string><string>Hani</string><string>Latn</string></array>
+	<!-- 英数キーではシステムが ABC に切り替えるため、英字モードは持たない -->
+	<key>ComponentInputModeDict</key>
+	<dict>
+		<key>tsVisibleInputModeOrderedArrayKey</key>
+		<array><string>com.apple.inputmethod.Japanese</string></array>
+		<key>tsInputModeListKey</key>
+		<dict>
+			<key>com.apple.inputmethod.Japanese</key>
+			<dict>
+				<key>TISInputSourceID</key><string>dev.masakichi41.inputmethod.Mitsukey.Japanese</string>
+				<key>TISIntendedLanguage</key><string>ja</string>
+				<!-- TISIconLabels だけでは古いデザインになるため、scripts/make-icon.swift の画像を使う -->
+				<key>TISIconLabels</key><dict><key>Primary</key><string>あ</string></dict>
+				<key>TISIconIsTemplate</key><true/>
+				<key>tsInputModeMenuIconFileKey</key><string>menu.tiff</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key><string>menu.tiff</string>
+				<key>tsInputModePaletteIconFileKey</key><string>menu.tiff</string>
+				<key>tsInputModeDefaultStateKey</key><true/>
+				<key>tsInputModeIsVisibleKey</key><true/>
+				<key>tsInputModeJISKeyboardShortcutKey</key><integer>1</integer>
+				<key>tsInputModeKeyEquivalentKey</key><string>J</string>
+				<key>tsInputModeKeyEquivalentModifiersKey</key><integer>4608</integer>
+				<key>tsInputModePrimaryInScriptKey</key><true/>
+				<key>tsInputModeScriptKey</key><string>smJapanese</string>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>

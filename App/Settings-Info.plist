@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 設定アプリとランチャーで共用し、名前、ID、バージョンは scripts/build.sh が設定する -->
+	<key>CFBundleDevelopmentRegion</key><string>ja</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<key>LSHasLocalizedDisplayName</key><true/>
+	<key>LSMinimumSystemVersion</key><string>27.0</string>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>

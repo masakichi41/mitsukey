@@ -1,0 +1,1147 @@
+# 開発用語: 英語のつづり<TAB>カタカナの読み（空白区切り）、同じ読みの語は上の行を優先
+# 製品・サービス・ツール名
+Claude	クロード
+Claude Code	クロードコード
+Claude Desktop	クロードデスクトップ
+Anthropic	アンソロピック アンスロピック
+Opus	オーパス オプス
+Sonnet	ソネット
+Haiku	ハイク
+Fable	フェイブル フェーブル ファブル
+Mythos	ミュトス ミトス
+OpenAI	オープンエーアイ
+ChatGPT	チャットジーピーティー チャットジーピーティ チャッピー
+GPT	ジーピーティー
+Codex	コーデックス
+Gemini	ジェミニ ジェミナイ
+Copilot	コパイロット コーパイロット
+Cursor	カーソル
+Windsurf	ウィンドサーフ
+Grok	グロック
+Llama	ラマ
+Qwen	クウェン
+DeepSeek	ディープシーク
+Ollama	オラマ オーラマ
+Hugging Face	ハギングフェイス ハギングフェース
+Perplexity	パープレキシティ
+Notion	ノーション
+Slack	スラック
+Discord	ディスコード
+Figma	フィグマ
+FigJam	フィグジャム
+Linear	リニア
+Jira	ジラ ジーラ
+Trello	トレロ
+Asana	アサナ
+Zoom	ズーム
+Google	グーグル
+Google Meet	グーグルミート
+Google Drive	グーグルドライブ
+Google Cloud	グーグルクラウド
+Gmail	ジーメール
+Chrome	クローム
+Chromium	クロミウム
+Firefox	ファイアフォックス ファイヤーフォックス ファイアーフォックス
+Safari	サファリ
+Arc	アーク
+Edge	エッジ
+Brave	ブレイブ
+WebKit	ウェブキット
+GitHub	ギットハブ
+GitHub Actions	ギットハブアクションズ ギットハブアクション
+GitLab	ギットラボ
+Git	ギット
+Bitbucket	ビットバケット
+gitignore	ギットイグノア
+Docker	ドッカー
+Dockerfile	ドッカーファイル
+Docker Compose	ドッカーコンポーズ
+Docker Desktop	ドッカーデスクトップ
+OrbStack	オーブスタック
+Podman	ポッドマン
+Colima	コリマ
+Kubernetes	クバネティス クーバネティス クバネテス クーベネティス
+Terraform	テラフォーム
+Ansible	アンシブル
+Vercel	バーセル ヴァーセル
+Netlify	ネットリファイ
+Cloudflare	クラウドフレア
+Cloudflare Workers	クラウドフレアワーカーズ
+Workers	ワーカーズ
+Wrangler	ラングラー
+Durable Objects	デュラブルオブジェクト デュラブルオブジェクツ
+Supabase	スーパベース スパベース
+Firebase	ファイアベース ファイヤーベース ファイアーベース
+Firestore	ファイアストア ファイヤーストア
+Heroku	ヘロク
+Render	レンダー
+Neon	ネオン
+Sentry	セントリー
+Datadog	データドッグ
+Grafana	グラファナ
+Prometheus	プロメテウス
+Stripe	ストライプ
+Shopify	ショッピファイ
+Auth0	オースゼロ
+Okta	オクタ
+Tailscale	テイルスケール テールスケール
+WireGuard	ワイヤーガード
+ngrok	エングロック
+Azure	アジュール アズール
+Oracle	オラクル
+Amazon	アマゾン
+Lambda	ラムダ
+JavaScript	ジャバスクリプト ジャヴァスクリプト
+TypeScript	タイプスクリプト
+Java	ジャバ ジャヴァ
+Kotlin	コトリン
+Swift	スウィフト スイフト
+SwiftUI	スウィフトユーアイ スイフトユーアイ
+Objective-C	オブジェクティブシー
+Python	パイソン
+Ruby	ルビー
+Ruby on Rails	ルビーオンレイルズ
+Rails	レイルズ
+Rust	ラスト
+Go	ゴー
+Golang	ゴーラング
+Elixir	エリクサー
+Haskell	ハスケル
+Scala	スカラ
+Dart	ダート
+Flutter	フラッター
+Lua	ルア
+Perl	パール
+Zig	ジグ
+React	リアクト
+React Native	リアクトネイティブ
+Next.js	ネクスト ネクストジェイエス
+Nuxt	ナクスト
+Vue	ビュー
+Svelte	スベルト
+Angular	アンギュラー
+Astro	アストロ
+Remix	リミックス
+Hono	ホノ ホーノー
+Express	エクスプレス
+Django	ジャンゴ
+Flask	フラスク
+Laravel	ララベル
+Spring	スプリング
+Node.js	ノードジェイエス
+Deno	ディノ デノ
+Bun	バン
+Vite	ヴィート ビート ヴァイト
+Vitest	ヴィーテスト ビーテスト ヴァイテスト
+Jest	ジェスト
+Playwright	プレイライト プレーライト
+Cypress	サイプレス
+Storybook	ストーリーブック
+Webpack	ウェブパック
+Turbopack	ターボパック
+Turborepo	ターボレポ ターボリポ
+Babel	バベル
+ESLint	イーエスリント
+Prettier	プリティア プリティアー
+Biome	バイオーム
+Tailwind	テイルウィンド テールウィンド
+Tailwind CSS	テイルウィンドシーエスエス
+Bootstrap	ブートストラップ
+Chakra	チャクラ
+Prisma	プリズマ
+Drizzle	ドリズル
+GraphQL	グラフキューエル
+Swagger	スワッガー
+OpenAPI	オープンエーピーアイ
+Zod	ゾッド
+Postgres	ポストグレス
+PostgreSQL	ポストグレスキューエル
+MySQL	マイエスキューエル
+SQLite	エスキューライト エスキューエルライト
+MongoDB	モンゴディービー
+Redis	レディス
+Elasticsearch	エラスティックサーチ
+Kafka	カフカ
+Nginx	エンジンエックス
+Apache	アパッチ
+Jenkins	ジェンキンス
+Dependabot	ディペンダボット デペンダボット
+Renovate	リノベート
+Homebrew	ホームブリュー
+npm	エヌピーエム
+pnpm	ピーエヌピーエム
+yarn	ヤーン
+Vim	ヴィム ビム
+Neovim	ネオヴィム ネオビム
+Emacs	イーマックス
+tmux	ティーマックス
+Ghostty	ゴースティ ゴーストティ ゴースティー
+iTerm	アイターム
+WezTerm	ウェズターム
+Warp	ワープ
+Raycast	レイキャスト
+Alfred	アルフレッド
+Hammerspoon	ハンマースプーン
+Obsidian	オブシディアン
+VS Code	ブイエスコード
+Visual Studio Code	ビジュアルスタジオコード
+Xcode	エックスコード
+TestFlight	テストフライト
+Android Studio	アンドロイドスタジオ
+IntelliJ	インテリジェイ
+Postman	ポストマン
+Unity	ユニティ
+Unreal Engine	アンリアルエンジン
+Blender	ブレンダー
+Photoshop	フォトショップ
+Illustrator	イラストレーター
+Canva	キャンバ キャンヴァ
+Miro	ミロ
+Zenn	ゼン
+Qiita	キータ
+Stack Overflow	スタックオーバーフロー
+Reddit	レディット
+YouTube	ユーチューブ
+Twitter	ツイッター
+Instagram	インスタグラム
+Facebook	フェイスブック
+Netflix	ネットフリックス
+Spotify	スポティファイ
+Steam	スチーム スティーム
+PayPay	ペイペイ
+Apple	アップル
+Mac	マック
+MacBook	マックブック
+MacBook Pro	マックブックプロ
+MacBook Air	マックブックエアー マックブックエア
+Mac mini	マックミニ
+macOS	マックオーエス
+iPhone	アイフォン アイフォーン
+iPad	アイパッド
+iCloud	アイクラウド
+AirPods	エアポッズ エアーポッズ
+AirDrop	エアドロップ エアードロップ
+Apple Watch	アップルウォッチ
+Finder	ファインダー
+Siri	シリ
+Windows	ウィンドウズ
+Linux	リナックス
+Ubuntu	ウブントゥ ウブンツ
+Debian	デビアン
+Android	アンドロイド
+Microsoft	マイクロソフト
+Teams	チームズ
+Excel	エクセル
+Word	ワード
+PowerPoint	パワーポイント
+Outlook	アウトルック
+Copilot Studio	コパイロットスタジオ
+NVIDIA	エヌビディア
+Intel	インテル
+Arduino	アルドゥイーノ アルディーノ
+Raspberry Pi	ラズベリーパイ
+Tesla	テスラ
+Mozc	モズク
+Mitsume	ミツメ
+Mitsukey	ミツキー
+Orca	オルカ
+Electron	エレクトロン
+Tauri	タウリ
+Markdown	マークダウン
+Mermaid	マーメイド
+LaTeX	ラテフ ラテック
+# 略語
+PR	ピーアール
+URL	ユーアールエル
+PDF	ピーディーエフ
+API	エーピーアイ
+UI	ユーアイ
+UX	ユーエックス
+CI	シーアイ
+DB	ディービー
+HTML	エイチティーエムエル
+CSS	シーエスエス
+CLI	シーエルアイ
+GUI	ジーユーアイ
+IDE	アイディーイー
+AWS	エーダブリューエス
+CSV	シーエスブイ
+SSH	エスエスエイチ
+VPN	ブイピーエヌ
+CPU	シーピーユー
+GPU	ジーピーユー
+USB	ユーエスビー
+# 一般の語にもなる名前（読みからは出さず、つづりで入力したときの大文字だけに使う）
+LINE	
+Meta	
+Threads	
+Adobe	
+Acrobat	
+Premiere	
+Messenger	
+Switch	
+Galaxy	
+Pixel	
+Kindle	
+Echo	
+Fedora	
+Thunderbird	
+Flash	
+Cocoa	
+Ameba	
+Lightning	
+Scratch	
+# 開発用語
+issue	イシュー イシュウ イッシュー
+sub-issue	サブイシュー
+pull request	プルリクエスト プルリク プルリクエスツ
+merge request	マージリクエスト
+merge	マージ
+squash	スカッシュ
+rebase	リベース
+commit	コミット
+commit message	コミットメッセージ
+push	プッシュ
+pull	プル
+fetch	フェッチ
+clone	クローン
+fork	フォーク
+checkout	チェックアウト
+branch	ブランチ
+main	メイン
+master	マスター
+stash	スタッシュ
+diff	ディフ
+conflict	コンフリクト
+revert	リバート
+reset	リセット
+cherry-pick	チェリーピック
+worktree	ワークツリー
+submodule	サブモジュール
+repository	リポジトリ レポジトリ リポジトリー レポジトリー
+repo	リポ レポ
+monorepo	モノレポ モノリポ
+remote	リモート
+local	ローカル
+origin	オリジン
+upstream	アップストリーム
+release	リリース
+tag	タグ
+version	バージョン
+review	レビュー レヴュー
+reviewer	レビュアー レビューアー
+approve	アプルーブ アプローブ
+assign	アサイン
+label	ラベル レーベル
+milestone	マイルストーン
+backlog	バックログ
+sprint	スプリント
+epic	エピック
+ticket	チケット
+task	タスク
+ToDo	トゥードゥー トゥドゥ トドゥ
+workflow	ワークフロー
+pipeline	パイプライン
+job	ジョブ
+runner	ランナー
+action	アクション
+actions	アクションズ
+artifact	アーティファクト アーチファクト
+build	ビルド
+deploy	デプロイ
+deployment	デプロイメント
+staging	ステージング
+production	プロダクション
+preview	プレビュー プレヴュー
+rollback	ロールバック
+hotfix	ホットフィックス
+database	データベース デイタベース
+table	テーブル
+column	カラム コラム
+row	ロウ ロー
+record	レコード
+schema	スキーマ
+migration	マイグレーション
+migrate	マイグレート
+seed	シード
+query	クエリ クエリー
+index	インデックス
+transaction	トランザクション
+join	ジョイン
+select	セレクト
+insert	インサート
+update	アップデート
+delete	デリート
+truncate	トランケート
+primary key	プライマリーキー プライマリキー
+foreign key	フォーリンキー フォーリンキ
+frontend	フロントエンド
+backend	バックエンド
+full stack	フルスタック
+endpoint	エンドポイント
+server	サーバー サーバ
+client	クライアント
+host	ホスト
+localhost	ローカルホスト
+port	ポート
+proxy	プロキシ プロクシ プロキシー
+gateway	ゲートウェイ ゲートウェー
+domain	ドメイン
+subdomain	サブドメイン
+router	ルーター ルータ
+root	ルート
+route	ルート
+routing	ルーティング
+request	リクエスト
+response	レスポンス
+header	ヘッダー ヘッダ
+body	ボディ ボディー
+payload	ペイロード
+parameter	パラメータ パラメーター
+query parameter	クエリパラメータ クエリパラメーター
+cookie	クッキー
+session	セッション
+token	トークン
+access token	アクセストークン
+refresh token	リフレッシュトークン
+webhook	ウェブフック ウェブフックス
+websocket	ウェブソケット
+hook	フック
+hooks	フックス
+callback	コールバック
+middleware	ミドルウェア ミドルウエア
+handler	ハンドラ ハンドラー
+controller	コントローラー コントローラ
+service	サービス
+usecase	ユースケース
+model	モデル
+view	ビュー
+domain model	ドメインモデル
+entity	エンティティ エンティティー
+adapter	アダプター アダプタ
+interface	インターフェース インターフェイス インタフェース
+implementation	インプリメンテーション
+class	クラス
+instance	インスタンス
+object	オブジェクト
+property	プロパティ プロパティー
+method	メソッド
+function	ファンクション
+arrow function	アローファンクション
+argument	アーギュメント
+return	リターン
+import	インポート
+export	エクスポート
+default	デフォルト
+type	タイプ
+types	タイプス
+typecheck	タイプチェック
+generics	ジェネリクス ジェネリックス
+enum	イナム イーナム
+string	ストリング
+number	ナンバー
+boolean	ブーリアン
+integer	インテジャー
+float	フロート
+array	アレイ
+map	マップ
+set	セット
+list	リスト
+tuple	タプル
+null	ヌル ナル
+undefined	アンディファインド
+void	ボイド ヴォイド
+const	コンスト
+variable	バリアブル
+env	エンブ エンヴ
+environment	エンバイロメント エンバイロンメント
+config	コンフィグ
+configuration	コンフィギュレーション コンフィグレーション
+setting	セッティング
+settings	セッティングス セッティングズ
+option	オプション
+flag	フラグ フラッグ
+feature	フィーチャー フィーチャ
+feature flag	フィーチャーフラグ
+component	コンポーネント
+props	プロップス
+state	ステート
+context	コンテキスト コンテクスト
+provider	プロバイダー プロバイダ
+render	レンダー
+rendering	レンダリング
+hydration	ハイドレーション
+effect	エフェクト
+ref	レフ
+template	テンプレート
+layout	レイアウト
+page	ページ
+pages	ページズ ページーズ
+modal	モーダル
+dialog	ダイアログ
+toast	トースト
+button	ボタン
+input	インプット
+output	アウトプット
+form	フォーム
+label	ラベル
+placeholder	プレースホルダー プレイスホルダー プレースホルダ
+sidebar	サイドバー
+navigation	ナビゲーション
+menu	メニュー
+tab	タブ
+icon	アイコン
+theme	テーマ
+style	スタイル
+padding	パディング
+margin	マージン
+border	ボーダー
+grid	グリッド
+flex	フレックス
+responsive	レスポンシブ
+animation	アニメーション
+canvas	キャンバス
+folder	フォルダ フォルダー ホルダー
+directory	ディレクトリ ディレクトリー
+file	ファイル
+path	パス
+script	スクリプト
+command	コマンド
+terminal	ターミナル
+shell	シェル
+prompt	プロンプト
+alias	エイリアス
+install	インストール
+uninstall	アンインストール
+package	パッケージ
+module	モジュール
+library	ライブラリ ライブラリー
+framework	フレームワーク
+dependency	ディペンデンシー デペンデンシー
+dependencies	ディペンデンシーズ
+plugin	プラグイン
+extension	エクステンション
+bundle	バンドル
+bundler	バンドラー バンドラ
+compile	コンパイル
+compiler	コンパイラ コンパイラー
+runtime	ランタイム
+container	コンテナ コンテナー
+image	イメージ
+volume	ボリューム
+mount	マウント
+network	ネットワーク
+cache	キャッシュ
+queue	キュー
+worker	ワーカー
+daemon	デーモン
+cron	クロン クーロン
+batch	バッチ
+process	プロセス
+thread	スレッド
+async	エイシンク アシンク
+await	アウェイト
+promise	プロミス
+stream	ストリーム
+streaming	ストリーミング
+buffer	バッファ バッファー
+memory	メモリ メモリー
+storage	ストレージ
+bucket	バケット
+upload	アップロード
+download	ダウンロード
+sync	シンク
+log	ログ
+logger	ロガー
+logging	ロギング
+debug	デバッグ デバック
+debugger	デバッガ デバッガー
+error	エラー
+error handling	エラーハンドリング
+error message	エラーメッセージ
+warning	ワーニング ウォーニング
+exception	エクセプション
+timeout	タイムアウト
+retry	リトライ
+fallback	フォールバック
+status	ステータス
+status code	ステータスコード
+test	テスト
+testing	テスティング
+unit test	ユニットテスト
+integration test	インテグレーションテスト
+mock	モック
+stub	スタブ
+fixture	フィクスチャ フィクスチャー
+snapshot	スナップショット
+coverage	カバレッジ
+lint	リント
+linter	リンター
+formatter	フォーマッター フォーマッタ
+format	フォーマット
+refactor	リファクタ リファクター
+refactoring	リファクタリング
+boilerplate	ボイラープレート
+naming	ネーミング
+comment	コメント
+document	ドキュメント
+documentation	ドキュメンテーション
+docs	ドックス ドックズ
+README	リードミー
+changelog	チェンジログ
+spec	スペック
+architecture	アーキテクチャ アーキテクチャー
+design	デザイン
+design system	デザインシステム
+pattern	パターン
+performance	パフォーマンス
+latency	レイテンシー レイテンシ
+throughput	スループット
+benchmark	ベンチマーク
+profiler	プロファイラ プロファイラー
+scale	スケール
+scaling	スケーリング
+security	セキュリティ セキュリティー
+authentication	オーセンティケーション オーセンティフィケーション
+authorization	オーソライゼーション
+auth	オース オウス
+OAuth	オーオース オーオウス
+permission	パーミッション
+permissions	パーミッションズ
+role	ロール
+admin	アドミン
+user	ユーザー ユーザ
+username	ユーザーネーム ユーザネーム
+password	パスワード
+login	ログイン
+logout	ログアウト
+sign in	サインイン
+sign up	サインアップ
+sign out	サインアウト
+account	アカウント
+profile	プロフィール プロファイル
+secret	シークレット
+key	キー
+API key	エーピーアイキー
+public	パブリック
+private	プライベート
+protected	プロテクテッド
+static	スタティック スタティク
+dynamic	ダイナミック
+global	グローバル
+scope	スコープ
+validation	バリデーション ヴァリデーション
+validate	バリデート
+validator	バリデーター バリデータ
+parse	パース
+parser	パーサー パーサ
+serialize	シリアライズ
+encode	エンコード
+decode	デコード
+hash	ハッシュ
+slug	スラッグ スラグ
+timestamp	タイムスタンプ
+timezone	タイムゾーン
+date	デート デイト
+event	イベント
+listener	リスナー リスナ
+trigger	トリガー トリガ
+emit	エミット
+subscribe	サブスクライブ
+subscription	サブスクリプション
+notification	ノーティフィケーション
+message	メッセージ
+channel	チャンネル チャネル
+chat	チャット
+mention	メンション
+reaction	リアクション
+bot	ボット
+agent	エージェント
+subagent	サブエージェント
+sub-agent	サブエージェント
+skill	スキル
+skills	スキルズ
+tool	ツール
+tools	ツールズ
+tool call	ツールコール
+prompt engineering	プロンプトエンジニアリング
+context window	コンテキストウィンドウ
+fine-tuning	ファインチューニング
+inference	インファレンス
+embedding	エンベディング
+reasoning	リーズニング
+effort	エフォート
+plan	プラン
+plan mode	プランモード
+mode	モード
+auto mode	オートモード
+auto	オート
+approval	アプルーバル
+continue	コンティニュー コンテニュー コンティニュ
+start	スタート
+stop	ストップ
+restart	リスタート
+resume	レジューム
+pause	ポーズ
+cancel	キャンセル
+close	クローズ
+open	オープン
+clear	クリア クリアー
+compact	コンパクト
+skip	スキップ
+submit	サブミット
+confirm	コンファーム
+apply	アプライ
+accept	アクセプト
+reject	リジェクト
+ignore	イグノア イグノアー
+enable	イネーブル
+disable	ディセーブル ディスエーブル
+enabled	イネーブルド
+disabled	ディセーブルド ディスエーブルド
+required	リクワイアド リクワイヤード
+optional	オプショナル
+deprecated	デプリケーテッド デプリケイテッド
+unique	ユニーク
+random	ランダム
+max	マックス
+min	ミン
+length	レングス レンクス
+width	ウィドス ウィズ
+height	ハイト
+size	サイズ
+color	カラー
+font	フォント
+text	テキスト
+title	タイトル
+description	ディスクリプション デスクリプション
+summary	サマリー サマリ
+content	コンテント
+contents	コンテンツ
+item	アイテム
+items	アイテムズ
+section	セクション
+category	カテゴリ カテゴリー
+filter	フィルター フィルタ
+search	サーチ
+sort	ソート
+pagination	ページネーション
+limit	リミット
+offset	オフセット
+cursor	カーソル
+scroll	スクロール
+click	クリック
+hover	ホバー
+drag and drop	ドラッグアンドドロップ ドラッグドロップ
+focus	フォーカス
+keyboard	キーボード
+shortcut	ショートカット
+clipboard	クリップボード
+copy	コピー
+paste	ペースト
+screenshot	スクリーンショット
+window	ウィンドウ
+screen	スクリーン
+display	ディスプレイ ディスプレー
+mobile	モバイル モーバイル
+desktop	デスクトップ
+browser	ブラウザ ブラウザー
+web	ウェブ
+application	アプリケーション
+platform	プラットフォーム
+device	デバイス
+hardware	ハードウェア ハードウエア
+software	ソフトウェア ソフトウエア
+developer	デベロッパー デヴェロッパー
+engineer	エンジニア
+project	プロジェクト
+projects	プロジェクツ プロジェクトス
+team	チーム
+organization	オーガニゼーション
+community	コミュニティ コミュニティー
+owner	オーナー
+member	メンバー
+maintainer	メンテナー メンテナ メインテナー
+contributor	コントリビューター コントリビュータ
+contribute	コントリビュート
+open source	オープンソース
+license	ライセンス
+dashboard	ダッシュボード
+analytics	アナリティクス
+report	レポート リポート
+monitor	モニター
+monitoring	モニタリング
+metrics	メトリクス メトリックス
+alert	アラート
+health check	ヘルスチェック
+health	ヘルス
+tunnel	トンネル
+sandbox	サンドボックス
+virtual machine	バーチャルマシン
+serverless	サーバーレス サーバレス
+microservice	マイクロサービス
+edge case	エッジケース
+corner case	コーナーケース
+happy path	ハッピーパス
+best practice	ベストプラクティス
+trade-off	トレードオフ
+breaking change	ブレイキングチェンジ ブレーキングチェンジ
+code review	コードレビュー
+code	コード
+coding	コーディング
+source code	ソースコード
+syntax	シンタックス
+highlight	ハイライト
+snippet	スニペット
+regex	レジェックス
+algorithm	アルゴリズム
+data	データ
+dataset	データセット
+graph	グラフ
+tree	ツリー
+node	ノード
+leaf	リーフ
+stack	スタック
+heap	ヒープ
+loop	ループ
+if	イフ
+else	エルス
+switch	スイッチ
+case	ケース
+break	ブレイク ブレーク
+throw	スロー
+catch	キャッチ
+try	トライ
+new	ニュー
+get	ゲット
+post	ポスト
+put	プット
+patch	パッチ
+run	ラン
+start up	スタートアップ
+setup	セットアップ
+init	イニット
+sample	サンプル
+example	エグザンプル エクザンプル イグザンプル
+demo	デモ
+draft	ドラフト
+done	ダン
+in progress	インプログレス
+blocked	ブロックド ブロックト
+priority	プライオリティ プライオリティー
+high	ハイ
+medium	ミディアム
+low	ロー
+critical	クリティカル
+simple	シンプル
+default value	デフォルトバリュー
+value	バリュー
+name	ネーム
+namespace	ネームスペース
+number of	ナンバーオブ
+check	チェック
+checklist	チェックリスト
+fix	フィックス
+bug	バグ
+typo	タイポ
+hello world	ハローワールド
+thank you	サンキュー
+light mode	ライトモード
+dark mode	ダークモード
+light	ライト
+right	ライト
+write	ライト
+left	レフト
+read	リード
+lead	リード
+red	レッド
+read-only	リードオンリー
+top	トップ
+bottom	ボトム
+center	センター
+middle	ミドル
+front	フロント
+back	バック
+next	ネクスト
+previous	プリビアス プレビアス
+first	ファースト
+last	ラスト
+better	ベター
+best	ベスト
+good	グッド
+hope	ホープ
+change	チェンジ
+move	ムーブ
+create	クリエイト クリエート
+generate	ジェネレート ジェネレイト
+generator	ジェネレーター ジェネレータ
+convert	コンバート
+converter	コンバーター コンバータ
+execute	エグゼキュート
+launch	ローンチ ランチ
+separate	セパレート
+split	スプリット
+load	ロード
+loading	ローディング
+reload	リロード
+skeleton	スケルトン
+lazy	レイジー
+suspense	サスペンス
+shared	シェアード
+common	コモン
+utility	ユーティリティ ユーティリティー
+helper	ヘルパー
+factory	ファクトリー ファクトリ
+builder	ビルダー ビルダ
+singleton	シングルトン
+observer	オブザーバー オブザーバ
+decorator	デコレーター デコレータ
+wrapper	ラッパー ラッパ
+injection	インジェクション
+dependency injection	ディペンデンシーインジェクション デペンデンシーインジェクション
+clean architecture	クリーンアーキテクチャ クリーンアーキテクチャー
+layer	レイヤー レイヤ
+abstract	アブストラクト
+generic	ジェネリック
+event loop	イベントループ
+race condition	レースコンディション レイスコンディション
+deadlock	デッドロック
+lock	ロック
+mutex	ミューテックス
+idempotent	アイデンポテント
+stateless	ステートレス
+stateful	ステートフル
+immutable	イミュータブル
+mutable	ミュータブル
+nullable	ヌラブル ナラブル
+strict	ストリクト
+appropriate	アプロプリエイト
+available	アベイラブル
+necessary	ネセサリー ネセサリ
+receive	レシーブ
+occurred	オカード
+successful	サクセスフル
+success	サクセス
+failed	フェイルド フェールド
+failure	フェイリア フェイラー
+maintenance	メンテナンス
+maintain	メンテイン メインテイン
+separator	セパレーター セパレータ
+hierarchy	ヒエラルキー ハイアラーキー
+threshold	スレッショルド スレッシュホールド
+bandwidth	バンドウィズ バンドウィドス
+schedule	スケジュール
+scheduler	スケジューラー スケジューラ
+calendar	カレンダー カレンダ
+language	ランゲージ
+translate	トランスレート
+input method	インプットメソッド
+romaji	ローマジ
+suggestion	サジェスチョン
+suggest	サジェスト
+autocomplete	オートコンプリート
+dev	デブ
+prod	プロド プロッド
+webhooks	ウェブフックス
+JSON	ジェイソン ジェーソン
+YAML	ヤムル ヤメル
+TOML	トムル
+SQL	シークェル シークエル
+SVG	エスブイジー
+JWT	ジョット ジェイダブリューティー
+CORS	コルス コース
+UUID	ユーユーアイディー
+SDK	エスディーケー
+MCP	エムシーピー
+LLM	エルエルエム
+CRUD	クラッド
+REST	レスト
+RESTful	レストフル
+gRPC	ジーアールピーシー
+tRPC	ティーアールピーシー
+sudo	スードゥー スドゥ スード
+bash	バッシュ
+zsh	ズィーシェル ゼットシェル
+Homebrew	ブリュー
+dotfiles	ドットファイルズ ドットファイル
+dotenv	ドットエンブ ドットエンヴ
+direnv	ディレンブ ダイレンブ
+distroless	ディストロレス
+Alpine	アルパイン
+FFmpeg	エフエフエムペグ
+shadcn	シャドシーエヌ シャドクン シャドセン
+TanStack	タンスタック
+TanStack Query	タンスタッククエリ
+SvelteKit	スベルトキット
+OpenClaw	オープンクロー
+OpenCode	オープンコード
+OpenCV	オープンシーブイ
+OpenRouter	オープンルーター
+LangChain	ラングチェーン ラングチェイン
+Soniox	ソニオックス
+ElevenLabs	イレブンラボ イレブンラブズ
+Whisper	ウィスパー
+Snowflake	スノーフレーク スノーフレイク
+BigQuery	ビッグクエリ
+Parallels	パラレルズ
+Karabiner	カラビナー
+Karabiner-Elements	カラビナーエレメンツ
+Rectangle	レクタングル
+1Password	ワンパスワード
+Bitwarden	ビットウォーデン
+VRChat	ブイアールチャット
+SwitchBot	スイッチボット
+HomePod	ホームポッド
+Vision Pro	ビジョンプロ
+Apple Intelligence	アップルインテリジェンス
+Swift Package Manager	スイフトパッケージマネージャー スウィフトパッケージマネージャー
+Cargo	カーゴ
+AppKit	アップキット
+UIKit	ユーアイキット
+Metal	メタル
+Core ML	コアエムエル
+OAuth	オーオース オーオーオース
+email	イーメール
+offline	オフライン
+online	オンライン
+thinking	シンキング
+usage	ユーセージ ユーシージ
+resolve	リゾルブ リゾルヴ
+compose	コンポーズ
+configure	コンフィギュア
+rerun	リラン
+prefetch	プリフェッチ
+passthrough	パススルー
+substitute	サブスティテュート
+facade	ファサード
+favicon	ファビコン ファヴィコン
+components	コンポーネンツ
+users	ユーザーズ
+packages	パッケージズ
+files	ファイルズ
+events	イベンツ
+tasks	タスクス
+issues	イシューズ
+commits	コミッツ
+tokens	トークンズ
+tests	テスツ
+changes	チェンジズ
+comments	コメンツ
+requests	リクエスツ
+results	リザルツ
+result	リザルト
+settings.json	セッティングスジェイソン
+package.json	パッケージジェイソン
+source	ソース
+target	ターゲット
+destination	デスティネーション
+mismatch	ミスマッチ
+flaky	フレイキー フレーキー
+nonce	ノンス
+vendor	ベンダー ベンダ
+upsert	アップサート
+soft delete	ソフトデリート
+rate limit	レートリミット
+load balancer	ロードバランサー ロードバランサ
+reverse proxy	リバースプロキシ リバースプロクシ
+load test	ロードテスト
+smoke test	スモークテスト
+end-to-end	エンドツーエンド エンドトゥエンド
+golden test	ゴールデンテスト
+linting	リンティング
+type-safe	タイプセーフ
+type safety	タイプセーフティ タイプセーフティー
+self-hosted	セルフホステッド セルフホスト
+cross-platform	クロスプラットフォーム
+real-time	リアルタイム
+command line	コマンドライン
+release note	リリースノート
+roadmap	ロードマップ
+requirement	リクワイアメント リクワイヤメント
+requirements	リクワイアメンツ
+specification	スペシフィケーション
+proposal	プロポーザル
+feedback	フィードバック
+kickoff	キックオフ
+follow-up	フォローアップ
+follow up	フォローアップ
+reminder	リマインダー
+assignee	アサイニー
+stakeholder	ステークホルダー
+onboarding	オンボーディング
+usability	ユーザビリティ ユーザビリティー
+accessibility	アクセシビリティ アクセシビリティー
+wireframe	ワイヤーフレーム
+prototype	プロトタイプ
+mockup	モックアップ
+design token	デザイントークン
+breakpoint	ブレイクポイント ブレークポイント
+viewport	ビューポート
+dropdown	ドロップダウン
+checkbox	チェックボックス
+radio button	ラジオボタン
+tooltip	ツールチップ
+popover	ポップオーバー
+accordion	アコーディオン
+carousel	カルーセル
+combobox	コンボボックス
+breadcrumb	ブレッドクラム
+hero section	ヒーローセクション
+landing page	ランディングページ
+call to action	コールトゥアクション
+infra	インフラ
+infrastructure	インフラストラクチャー インフラストラクチャ
+on-premises	オンプレミス オンプレ
+leader	リーダー
+reader	リーダー
+sheet	シート
+seat	シート
+disk	ディスク
+hub	ハブ
+bus	バス
+mic	マイク
+hamburger	ハンバーガー
+hamburger menu	ハンバーガーメニュー
+passkey	パスキー
+keychain	キーチェーン キーチェイン
+codebase	コードベース
+subcommand	サブコマンド
+hardcode	ハードコード
+heatmap	ヒートマップ
+entry point	エントリーポイント エントリポイント
+one-liner	ワンライナー
+inline	インライン
+fullscreen	フルスクリーン
+trackpad	トラックパッド
+downgrade	ダウングレード
+upgrade	アップグレード
+marketplace	マーケットプレイス マーケットプレース
+multipart	マルチパート
+mixin	ミックスイン
+server-side	サーバーサイド サーバサイド
+client-side	クライアントサイド
+popup	ポップアップ
+sleep	スリープ
+huddle	ハドル
+app	アプリ
+bar	バー
+scraping	スクレイピング
+scrape	スクレイプ
+accessor	アクセサ アクセサー
+tethering	テザリング
+affine	アフィン
+polymorphism	ポリモーフィズム
+refinement	リファインメント
+reframing	リフレーミング リフレイミング
+procedure	プロシージャ プロシージャー
+attach	アタッチ
+detach	デタッチ
+backquote	バッククォート バッククウォート
+tech lead	テックリード
+hackathon	ハッカソン
+newsletter	ニュースレター
+multi-agent	マルチエージェント
+symlink	シムリンク
+symbolic link	シンボリックリンク
+typing	タイピング
+threads	スレッズ

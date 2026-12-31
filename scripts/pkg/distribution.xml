@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>@NAME@</title>
+    <!-- ホームの中だけに入れる。管理者のパスワードが要らず、入れるのも消すのも使う人だけでできる -->
+    <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <volume-check>
+        <allowed-os-versions><os-version min="27.0"/></allowed-os-versions>
+    </volume-check>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="@ID@.pkg"/>
+    </choices-outline>
+    <choice id="@ID@.pkg" visible="false">
+        <pkg-ref id="@ID@.pkg"/>
+        <pkg-ref id="@ID@.settings.pkg"/>
+    </choice>
+    <pkg-ref id="@ID@.pkg" version="@VERSION@" onConclusion="none">@NAME@-component.pkg</pkg-ref>
+    <pkg-ref id="@ID@.settings.pkg" version="@VERSION@" onConclusion="none">@NAME@-settings.pkg</pkg-ref>
+</installer-gui-script>
