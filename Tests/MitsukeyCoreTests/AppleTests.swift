@@ -1543,6 +1543,29 @@ import Testing
         #expect(q.s.preedit.text.hasSuffix("か"))
     }
 
+    /// 待ち時間の上限を過ぎて処理を進めた場合だけ数える
+    @Test func countsWhatWasMissed() {
+        var r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
+        r.type("kaigi")
+        r.key(.space)
+        #expect(r.s.missed == 0)
+        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
+        r.isSlow = true
+        r.type("kaigi")
+        r.key(.space)
+        #expect(r.s.isWaiting && r.s.missed == 0)
+        r.expireWait()
+        #expect(r.s.missed == 1)
+        // 変換結果が届いた後にタイマーが発火しても数えない
+        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
+        r.isSlow = true
+        r.type("kaigi")
+        r.key(.space)
+        r.answer()
+        r.expireWait()
+        #expect(r.s.missed == 0)
+    }
+
     @Test func staleResultsAreIgnored() {
         var r = Rig(park, parkLists)
         r.isSlow = true

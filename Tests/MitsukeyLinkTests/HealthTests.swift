@@ -114,29 +114,6 @@ import Testing
         #expect((0...3).contains(load.heat))
     }
 
-    /// 待ち時間の上限を過ぎて処理を進めた場合だけ数える
-    @Test func countsWhatWasMissed() {
-        var r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.type("kaigi")
-        r.key(.space)
-        #expect(r.s.missed == 0)
-        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.isSlow = true
-        r.type("kaigi")
-        r.key(.space)
-        #expect(r.s.isWaiting && r.s.missed == 0)
-        r.expireWait()
-        #expect(r.s.missed == 1)
-        // 変換結果が届いた後にタイマーが発火しても数えない
-        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.isSlow = true
-        r.type("kaigi")
-        r.key(.space)
-        r.answer()
-        r.expireWait()
-        #expect(r.s.missed == 0)
-    }
-
     /// クラッシュ記録のうち、入力した文字やユーザー名を含みうる項目を診断情報に入れない
     @Test func diagnosticsLeaveOutWhatWasTyped() throws {
         let folder = temp.url

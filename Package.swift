@@ -60,7 +60,9 @@ let package = Package(
         // テストで共有する道具（release でもビルドされるため、@testable import は使わない）
         .target(name: "MitsukeyTestSupport", path: "Tests/MitsukeyTestSupport"),
         .testTarget(
-            name: "MitsukeyCoreTests", dependencies: ["MitsukeyCore", "MitsukeyLink", "MitsukeyTestSupport"],
+            name: "MitsukeyCoreTests", dependencies: ["MitsukeyCore", "MitsukeyTestSupport"],
             swiftSettings: isFast ? [.define("FAST")] : []),
+        // 実際のファイルや UserDefaults を使うテストが多い
+        .testTarget(name: "MitsukeyLinkTests", dependencies: ["MitsukeyCore", "MitsukeyLink", "MitsukeyTestSupport"]),
     ] + (hasEngine ? engineTargets : [])
 )
