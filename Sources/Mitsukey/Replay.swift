@@ -76,6 +76,10 @@ final class Replay {
                 client.selection = NSRange(location: client.text.length, length: 0)
             } else if raw.hasPrefix("sel:") {
                 let v = raw.dropFirst(4).split(separator: ",").compactMap { Int($0) }
+                guard v.count == 2 else {
+                    note("不明", raw)
+                    continue
+                }
                 client.selection = NSRange(location: v[0], length: v[1])
             } else if raw.contains(":") || raw == "classes" {
                 continue

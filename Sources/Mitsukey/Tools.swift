@@ -16,20 +16,26 @@ enum Tools {
         }
         switch arguments.dropFirst().first {
         case "--register": register()
-        case "--check-engine": checkEngine(count: arguments.dropFirst(2).first.flatMap(Int.init) ?? 200)
+        case "--check-engine":
+            let count = arguments.dropFirst(2).first.map { Int($0) ?? 0 } ?? 200
+            guard count > 0 else { usage() }
+            checkEngine(count: count)
         case "--check-words" where arguments.count >= 3:
             checkWords(arguments[2], notification: arguments.dropFirst(3).first)
         case "--replay" where arguments.count >= 3: Replay.run(arguments[2])
         case "--soak" where arguments.count >= 5:
             soak(path: arguments[2], seconds: Double(arguments[3]) ?? 60, fault: arguments[4])
-        default:
-            print(
-                "使い方: \(Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "") --register                入力ソースとして有効にする"
-            )
-            print("        … --check-engine [回数] | --check-words <ファイル> | --replay <場面> | --soak <ファイル> <秒> <壊し方>")
-            exit(64)
+        default: usage()
         }
         return true
+    }
+
+    private static func usage() -> Never {
+        print(
+            "使い方: \(Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "") --register                入力ソースとして有効にする"
+        )
+        print("        … --check-engine [回数] | --check-words <ファイル> | --replay <場面> | --soak <ファイル> <秒> <壊し方>")
+        exit(64)
     }
 
     // MARK: 入力ソースの登録
@@ -249,6 +255,10 @@ enum Tools {
                     print("欠けた文\n  打った \(typed.kana)\n  確定した \(readings)")
                 }
                 await Task.yield()
+            }
+            guard !times.isEmpty else {
+                print("1打も入力していません（秒数を確認してください）")
+                exit(2)
             }
             times.sort()
             slowest = times.last ?? 0
