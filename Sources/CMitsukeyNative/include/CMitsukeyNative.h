@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-// 変換エンジン（engine/src/lib.rs）の C API
+// 変換エンジン（engine/src/ffi.rs）の C API
 //
 // 呼び出しの決まり
 // - スレッドセーフではない。同じエンジンへの呼び出しは、同時に行わない（Swift 側は1つのキューから呼ぶ）

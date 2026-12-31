@@ -1,6 +1,10 @@
 //! 実際のモデルで動かすテスト（モデルが無ければ、スキップではなく失敗にする）
 //! モデルなしで実行するときは、cargo test に `-- --skip tests::real::` を付けて除く
-use crate::*;
+use crate::ffi::*;
+use crate::{ENGLISH, Engine, emoji};
+use serde_json::{Value, json};
+use std::ffi::{CString, c_char};
+use std::os::unix::fs::PermissionsExt;
 
 /// 実際のモデルで動く変換エンジン（モデルが無ければ、スキップではなく失敗にする）
 struct Real(*mut Engine);
