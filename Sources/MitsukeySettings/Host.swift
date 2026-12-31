@@ -5,7 +5,8 @@ import MitsukeyLink
 
 /// 同梱元の IME 本体（設定アプリは Contents/Helpers/ にある）
 enum Host {
-    static let url = (0..<3).reduce(Bundle.main.bundleURL) { u, _ in u.deletingLastPathComponent() }
+    private static let app = HostApp.enclosing
+    static let url = app.url
     private static let info = Bundle(url: url)?.infoDictionary ?? [:]
     static let id = info["CFBundleIdentifier"] as? String ?? ""
     static let name = info["CFBundleName"] as? String ?? ""
@@ -15,16 +16,8 @@ enum Host {
     private static var isRenewing = false
     static let store = UserDefaults(suiteName: id) ?? .standard
 
-    static var isEnabled: Bool { sources.contains(where: isSelectable) }
-    private static var sources: [TISInputSource] {
-        TISCreateInputSourceList([kTISPropertyBundleID: id] as CFDictionary, false)?.takeRetainedValue()
-            as? [TISInputSource] ?? []
-    }
-    private static func isSelectable(_ s: TISInputSource) -> Bool {
-        TISGetInputSourceProperty(s, kTISPropertyInputSourceIsSelectCapable).map {
-            Unmanaged<CFBoolean>.fromOpaque($0).takeUnretainedValue() == kCFBooleanTrue
-        } ?? false
-    }
+    static var isEnabled: Bool { sources.contains(where: \.isSelectable) }
+    private static var sources: [TISInputSource] { InputSources.list([kTISPropertyBundleID: id]) }
 
     /// 初回はシステムがユーザーに許可を求めるため、完了まで最大1分ほど待つ
     static func enable() async -> Bool {
@@ -43,20 +36,18 @@ enum Host {
 
     /// かなキーは最後に使った日本語入力に切り替わるため、一度選択してから元の入力ソースに戻す
     static func touch() {
-        guard let now = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
-            let mine = sources.first(where: isSelectable), now != mine, TISSelectInputSource(mine) == noErr
+        guard let now = InputSources.current, let mine = sources.first(where: \.isSelectable), now != mine,
+            TISSelectInputSource(mine) == noErr
         else { return }
         TISSelectInputSource(now)
     }
 
     private static var others: Int {
-        let all =
-            TISCreateInputSourceList(
-                [
-                    kTISPropertyInputSourceCategory: kTISCategoryKeyboardInputSource as Any,
-                    kTISPropertyInputSourceIsSelectCapable: true,
-                ] as CFDictionary, false)?.takeRetainedValue() as? [TISInputSource]
-        return max(0, (all?.count ?? 0) - sources.filter(isSelectable).count)
+        let all = InputSources.list([
+            kTISPropertyInputSourceCategory: kTISCategoryKeyboardInputSource as Any,
+            kTISPropertyInputSourceIsSelectCapable: true,
+        ])
+        return max(0, all.count - sources.filter(\.isSelectable).count)
     }
 
     static var switchHint: String { SwitchKeys.current.hint(others: others) }
@@ -70,10 +61,7 @@ enum Host {
 
     /// 実行中に IME 本体がアップデートされた場合は、新しいバージョンの設定アプリを開き直す
     static func renewIfReplaced() {
-        guard !isRenewing,
-            let now = NSDictionary(contentsOf: url.appending(path: "Contents/Info.plist"))?["CFBundleVersion"]
-                as? String, now != build
-        else { return }
+        guard !isRenewing, let now = app.installedBuild, now != build else { return }
         isRenewing = true
         let c = NSWorkspace.OpenConfiguration()
         c.createsNewApplicationInstance = true
@@ -95,17 +83,14 @@ enum Host {
 
     static func ask(_ errand: Errand) async throws {
         try check(url)
-        try await errand.send(to: url)
+        try await errand.send(to: app)
     }
 
     static func restart() async throws {
         try check(url)
         await quit()
         restartMenu()
-        let c = NSWorkspace.OpenConfiguration()
-        c.activates = false
-        c.addsToRecentItems = false
-        try await NSWorkspace.shared.openApplication(at: url, configuration: c)
+        try await app.openInBackground()
     }
 
     /// 未保存の分を書き込んで終了するよう要求し、応答がなければ強制終了する
@@ -148,11 +133,9 @@ enum Host {
     /// 削除済みの項目が入力ソースの一覧に残るのを防ぐため、先に入力ソースを無効にする
     static func uninstall(deletesLearning: Bool) async throws {
         try check(url)
-        for s in TISCreateInputSourceList([kTISPropertyBundleID: id] as CFDictionary, true)?.takeRetainedValue()
-            as? [TISInputSource] ?? []
-        { TISDisableInputSource(s) }
+        for s in InputSources.list([kTISPropertyBundleID: id], includingDisabled: true) { TISDisableInputSource(s) }
         await quit()
-        let support = LearningFiles.folder.deletingLastPathComponent()
+        let support = SupportFolder.root
         let library = URL.homeDirectory.appending(path: "Library")
         // ランチャーは、pkg では ~/Applications、Homebrew では /Applications にインストールされる
         let openers = [URL.homeDirectory, URL(filePath: "/")].map {

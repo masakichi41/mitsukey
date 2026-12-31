@@ -191,9 +191,7 @@ public final class TallyLog: @unchecked Sendable {
         all.merge(new)
         all.prune(now: Date())
         book = all
-        try? FileManager.default.createDirectory(
-            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try? Data(all.text.utf8).write(to: folder.appending(path: Self.name), options: .atomic)
+        try? SupportFolder.write(all.text, to: folder.appending(path: Self.name))
     }
 
     /// 未保存の分も含む合計で、確認ツールとテストで使う

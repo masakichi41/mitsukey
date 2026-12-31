@@ -5,11 +5,9 @@ import MitsukeyEngine
 import MitsukeyLink
 import XPC
 
-let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("Mitsukey")
 // 配布用のビルドはモデルを同梱し、無い場合は手動で配置したものを使う
 let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models")
-let engine = Engine(models: [bundled, support.appendingPathComponent("Models")], learning: LearningFiles.folder)
+let engine = Engine(models: [bundled, SupportFolder.models], learning: LearningFiles.folder)
 
 @Sendable func handle(_ request: Request, reply: @escaping @Sendable (Reply) -> Void) {
     switch request {

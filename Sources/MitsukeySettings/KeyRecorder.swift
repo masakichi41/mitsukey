@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import MitsukeyCore
+import MitsukeyLink
 
 final class KeyRecorder {
     enum Outcome {
@@ -72,8 +73,7 @@ extension KeyPress {
 
     /// 未確定文字列の入力中は IME が配列を ABC に固定するため、現在の配列ではなく ABC で変換する
     private static func letter(_ code: UInt16) -> Character? {
-        guard let abc, let p = TISGetInputSourceProperty(abc, kTISPropertyUnicodeKeyLayoutData) else { return nil }
-        let data = Unmanaged<CFData>.fromOpaque(p).takeUnretainedValue() as Data
+        guard let data: Data = abc?.value(kTISPropertyUnicodeKeyLayoutData) else { return nil }
         var dead: UInt32 = 0
         var n = 0
         var out = [UniChar](repeating: 0, count: 4)
@@ -84,9 +84,9 @@ extension KeyPress {
         }
         return status == noErr && n == 1 ? Character(UnicodeScalar(out[0]) ?? " ") : nil
     }
-    private static let abc =
-        (TISCreateInputSourceList([kTISPropertyInputSourceID: "com.apple.keylayout.ABC"] as CFDictionary, true)?
-        .takeRetainedValue() as? [TISInputSource])?.first
+    private static let abc = InputSources.list(
+        [kTISPropertyInputSourceID: "com.apple.keylayout.ABC"], includingDisabled: true
+    ).first
 }
 
 /// macOS が使用し、IME に届かないキー（ほかのアプリが使用するキーは取得できない）

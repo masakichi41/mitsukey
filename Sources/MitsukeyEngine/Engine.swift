@@ -38,8 +38,7 @@ public final class Engine: @unchecked Sendable {
     public init(models: [URL], learning: URL) {
         self.models = models
         self.learning = learning
-        try? FileManager.default.createDirectory(
-            at: learning, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? SupportFolder.create(learning)
     }
 
     private func model(_ name: String) -> URL {

@@ -32,12 +32,5 @@ public enum Errand: Codable, Equatable, Sendable {
         self = e
     }
 
-    /// IME 本体が動いていない場合は、システムが起動してから配信する
-    public func send(to host: URL) async throws {
-        let c = NSWorkspace.OpenConfiguration()
-        c.activates = false
-        c.addsToRecentItems = false
-        c.appleEvent = event
-        try await NSWorkspace.shared.openApplication(at: host, configuration: c)
-    }
+    public func send(to host: HostApp) async throws { try await host.openInBackground(event) }
 }

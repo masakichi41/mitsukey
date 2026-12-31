@@ -11,9 +11,7 @@ public enum EngineKind: String, CaseIterable, Sendable, Codable {
 
     /// medium は配布物に含まれず、手動で配置した場合だけ選択できる
     public static var hasMedium: Bool {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return FileManager.default.fileExists(
-            atPath: support.appendingPathComponent("Mitsukey/Models/medium/config.json").path)
+        FileManager.default.fileExists(atPath: SupportFolder.models.appending(path: "medium/config.json").path)
     }
 
     /// 実際に使うモデルで、medium を選んだ後にモデルを削除した場合は nano になる

@@ -47,23 +47,15 @@ enum Tools {
             print("登録できません(\(status))")
             exit(1)
         }
-        let sources = TISCreateInputSourceList(nil, true)?.takeRetainedValue() as? [TISInputSource] ?? []
-        func value(_ s: TISInputSource, _ key: CFString) -> Any? {
-            TISGetInputSourceProperty(s, key).map { Unmanaged<CFTypeRef>.fromOpaque($0).takeUnretainedValue() }
-        }
-        let mine = sources.filter { (value($0, kTISPropertyBundleID) as? String) == id }
+        let mine = InputSources.list(includingDisabled: true).filter { $0.bundleID == id }
+        func isSelectable(_ s: TISInputSource) -> Bool? { s.value(kTISPropertyInputSourceIsSelectCapable) }
         // 親（入力メソッド）、子（ひらがな）の順に有効にする
-        for s in mine.sorted(by: {
-            value($0, kTISPropertyInputSourceIsSelectCapable) as? Bool == false
-                && value($1, kTISPropertyInputSourceIsSelectCapable) as? Bool == true
-        }) { TISEnableInputSource(s) }
+        for s in mine.sorted(by: { isSelectable($0) == false && isSelectable($1) == true }) { TISEnableInputSource(s) }
 
         // 初回はシステムがユーザーに許可を求め、直後の状態は信頼できないため、一覧に載るまで待つ
         for i in 0..<120 {
-            let usable = TISCreateInputSourceList(nil, false)?.takeRetainedValue() as? [TISInputSource] ?? []
             // 許可の前でも、子だけは有効と報告される
-            if !mine.isEmpty, usable.count(where: { (value($0, kTISPropertyBundleID) as? String) == id }) == mine.count
-            {
+            if !mine.isEmpty, InputSources.list().count(where: { $0.bundleID == id }) == mine.count {
                 print("入力ソースに追加されています")
                 exit(0)
             }

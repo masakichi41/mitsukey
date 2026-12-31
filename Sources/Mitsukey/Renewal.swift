@@ -1,5 +1,4 @@
 import AppKit
-import Carbon
 import MitsukeyLink
 import os
 
@@ -27,14 +26,13 @@ final class Renewal {
         else {
             return
         }
-        let last = UserDefaults.standard.string(forKey: UpdateStatus.key).flatMap(UpdateStatus.init)?.date
+        let last = UpdateStatus.saved(in: .standard)?.date
         if Updates.isDue(last) { Updates.run(.daily, in: Bundle.main.bundleURL) }
     }
 
     /// Homebrew や手動でのアップデートも検知する
     private func yieldIfReplaced() {
-        let now = Self.build(
-            NSDictionary(contentsOf: Bundle.main.bundleURL.appending(path: "Contents/Info.plist")) as? [String: Any])
+        let now = HostApp.main.installedBuild ?? ""
         guard !now.isEmpty, now != Self.build(Bundle.main.infoDictionary) else { return }
         log.notice("インストール済みのバージョンと異なる \(now, privacy: .public)")
         requestExit(.replaced)
@@ -67,12 +65,8 @@ final class Renewal {
 
     private var mayLeave: Bool {
         guard let pendingExit else { return false }
-        let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
-        let id = current.flatMap { TISGetInputSourceProperty($0, kTISPropertyBundleID) }.map {
-            Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String
-        }
         return Updates.mayLeave(
-            for: pendingExit, isSelected: id == Bundle.main.bundleIdentifier,
+            for: pendingExit, isSelected: InputSources.current?.bundleID == Bundle.main.bundleIdentifier,
             isComposing: InputController.isComposing,
             secondsSinceKeyDown: CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown))
     }

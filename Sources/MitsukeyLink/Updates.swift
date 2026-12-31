@@ -68,6 +68,10 @@ public struct UpdateStatus: Sendable, Equatable {
     public var state: State, date: Date
     public var version: String?, notes: URL?
 
+    public static func saved(in store: UserDefaults) -> UpdateStatus? {
+        store.string(forKey: key).flatMap(UpdateStatus.init(rawValue:))
+    }
+
     public init(_ state: State, version: String? = nil, notes: URL? = nil, date: Date = Date()) {
         self.state = state
         self.version = version
