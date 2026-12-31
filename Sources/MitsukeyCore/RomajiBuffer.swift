@@ -175,7 +175,8 @@ public struct RomajiBuffer: Sendable, Equatable {
     private func isShortened(_ i: Int) -> Bool {
         guard before[i].typed == "n", i + 1 < before.count else { return false }
         let next = before[i + 1].typed
-        return next.count > 1 && next.first == "n" && next != "nn"
+        // nyi（にぃ）は、n を除いた yi がローマ字に無いため読み替えられない
+        return next.count > 1 && next.first == "n" && next != "nn" && RomajiTable.map[String(next.dropFirst())] != nil
     }
 
     /// 「んあ」と「んな」を入れ替える
