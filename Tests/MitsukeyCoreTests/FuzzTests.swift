@@ -300,7 +300,8 @@ import Testing
 
     /// 停止後の表示が、そのまま英数キーで確定されること
     ///
-    /// 4つに分けて並列に実行する（最初の1つは、分ける前の乱数列をそのまま残すため長い）
+    /// 4つに分けて並列に実行する
+    /// MITSUKEY_FUZZ_ROUNDS=4 にすると、最初の1つは、分ける前の乱数列（seed 4242 で 220 ラウンド）と同じになる
     @Test(arguments: [0.9, 0.5, 0.1], 0..<4) func restingDisplayIsWhatGetsCommitted(
         _ probability: Double, _ part: Int
     ) {
@@ -308,11 +309,10 @@ import Testing
             "a i u e o ka ki ku shi sya tta kkyo nn n' ha wo ni mu ryo ga ji tu no de to toiu nituite dehanai".split(
                 separator: " "
             ).map(String.init)
-        let rounds = part == 0 ? 220 : 55
         var checked = 0
         var predicted = 0
         var offered = 0
-        FuzzPlan.run(seed: 4242 + UInt64(part), rounds: rounds) { round, dice, at in
+        FuzzPlan.run(seed: 4242 + UInt64(part), rounds: 55) { round, dice, at in
             var r = FakeEngine(probability: probability)
             var trace: [String] = []
             r.findsTypos = round % 2 == 0
@@ -364,9 +364,9 @@ import Testing
         }
         // 各場面を実際に通ったことを確かめる
         guard FuzzPlan.isRegression else { return }
-        #expect(checked > 900 * rounds / 220)
-        #expect(predicted > 300 * rounds / 220)
-        #expect(offered > 100 * rounds / 220)
+        #expect(checked > 225)
+        #expect(predicted > 75)
+        #expect(offered > 25)
     }
 
     /// editsInPlace: 入力、削除、esc が入力位置に反映され、残りの文字が失われないこと
