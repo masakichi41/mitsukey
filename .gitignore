@@ -5,3 +5,5 @@ Models/
 .DS_Store
 .vscode/
 __pycache__/
+engine/target/
+.swiftpm/
