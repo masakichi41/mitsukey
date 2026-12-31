@@ -5,7 +5,8 @@ import os
 
 /// IME 本体で共有する、プロセスに1つだけの部品と状態
 enum Shared {
-    private static let health = HealthLog()
+    /// 変換エンジンからの通知は、メインスレッド以外で届く
+    nonisolated private static let health = HealthLog()
     static let tally = TallyLog()
     static let engine = EngineClient(onHealthEvent: { health.add($0, $1) }, tally: tally)
     /// 変換エンジンの起動前と停止中は、遅延として数えない

@@ -75,7 +75,7 @@ enum IME {
         let n = proc_listallpids(&all, Int32(all.count * MemoryLayout<pid_t>.size))
         return all.prefix(Int(max(0, n))).filter {
             $0 != getpid() && proc_pidpath($0, &path, UInt32(path.count)) > 0
-                && String(cString: path).hasPrefix(url.path + "/Contents/")
+                && path.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }.hasPrefix(url.path + "/Contents/")
         }
     }
 
