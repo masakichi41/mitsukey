@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
@@ -13,9 +14,7 @@ import Testing
         HealthEvent(
             date: now.addingTimeInterval(-ago), kind: kind, engine: engine, load: MacLoad([cpu, gpu, memory, heat])!)
     }
-    private func folder() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-    }
+    private let temp = TempFolder()
 
     @Test func tellsSlownessOnlyWhenItGoesOn() {
         #expect(Health.judge([], now: now) == .fine)
@@ -24,9 +23,8 @@ import Testing
         #expect(Health.judge(some, now: now) == .slow(.unknown))
         #expect(Health.judge(some, now: now.addingTimeInterval(Health.lateWindow + 1)) == .fine)
         // ほかのモデルでの遅延は数えない
-        #expect(
-            Health.judge(some, engine: .medium, now: now) == .fine
-                && Health.judge(some, engine: .nano, now: now) == .slow(.unknown))
+        #expect(Health.judge(some, engine: .medium, now: now) == .fine)
+        #expect(Health.judge(some, engine: .nano, now: now) == .slow(.unknown))
         // 散発的な遅延は、件数が多くても表示しない
         #expect(Health.judge((0..<30).map { event(.late, Double($0) * 3000) }, now: now) == .fine)
     }
@@ -34,12 +32,11 @@ import Testing
     /// 多くの遅延に当てはまる理由だけを表示する
     @Test func givesReasonsThatHold() {
         func reason(_ e: HealthEvent) -> Health { Health.judge([HealthEvent](repeating: e, count: 4), now: now) }
-        #expect(
-            reason(event(.late, 1, cpu: 100, memory: 4)) == .slow(.memory)
-                && reason(event(.late, 1, cpu: 100, heat: 3)) == .slow(.heat))
-        #expect(
-            reason(event(.late, 1, cpu: 95)) == .slow(.load) && reason(event(.late, 1, cpu: 50)) == .slow(.unknown)
-                && reason(event(.late, 1, cpu: 50, gpu: -1)) == .slow(.unknown))
+        #expect(reason(event(.late, 1, cpu: 100, memory: 4)) == .slow(.memory))
+        #expect(reason(event(.late, 1, cpu: 100, heat: 3)) == .slow(.heat))
+        #expect(reason(event(.late, 1, cpu: 95)) == .slow(.load))
+        #expect(reason(event(.late, 1, cpu: 50)) == .slow(.unknown))
+        #expect(reason(event(.late, 1, cpu: 50, gpu: -1)) == .slow(.unknown))
         let mixed = [event(.late, 1, cpu: 100), event(.late, 2, cpu: 100), event(.late, 3), event(.late, 4)]
         #expect(Health.judge(mixed, now: now) == .slow(.unknown))
     }
@@ -63,64 +60,61 @@ import Testing
 
     /// 連続した遅延は1秒に1件にまとめ、古い記録と上限を超えた分は削除する
     @Test func writesLittle() throws {
-        let folder = folder()
-        let log = HealthLog(folder)
-        let file = folder.appending(path: HealthLog.name)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = temp.url
+        let file = temp.file(HealthLog.name)
+        let quiet = MacLoad([1, 2, 1, 0])!
+        let busy = MacLoad([42, 7, 2, 1])!
         let old =
             (0..<900).map {
                 HealthEvent(
-                    date: Date(timeIntervalSinceNow: -Double(900 - $0) * 60), kind: .late, engine: .nano,
-                    load: MacLoad([1, 2, 1, 0])!)
+                    date: now.addingTimeInterval(-Double(900 - $0) * 60), kind: .late, engine: .nano, load: quiet)
             } + [
                 HealthEvent(
-                    date: Date(timeIntervalSinceNow: -HealthLog.maximumAgeInDays * 86_400 - 60), kind: .hung,
-                    engine: .medium,
-                    load: MacLoad([1, 2, 1, 0])!)
+                    date: now.addingTimeInterval(-HealthLog.maximumAgeInDays * 86_400 - 60), kind: .hung,
+                    engine: .medium, load: quiet)
             ]
-        try old.map(\.text).joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
-        // 呼び出し側を待たせない
-        let clock = ContinuousClock()
-        let took = clock.measure { for _ in 0..<100 { log.add(.late, .medium) } }
-        #expect(took < .milliseconds(20), "\(took)")
+        let before = old.map(\.text).joined(separator: "\n")
+        try before.write(to: file, atomically: true, encoding: .utf8)
+        // 負荷の計測を止めておいても、呼び出し側は待たされない
+        let gate = DispatchSemaphore(value: 0)
+        let log = HealthLog(
+            folder, now: { [now] in now },
+            measure: {
+                gate.wait()
+                return busy
+            },
+            // 保存は finish() で行い、テストの後に書き込まれないようにする
+            lateDelay: 86_400)
+        for _ in 0..<100 { log.add(.late, .medium) }
         log.add(.crashed, .nano)
+        #expect(try String(contentsOf: file, encoding: .utf8) == before)
+        // 計測は、まとめた遅延の1件と停止の1件の2回だけ
+        gate.signal()
+        gate.signal()
         log.finish()
         let saved = HealthEvent.read(try String(contentsOf: file, encoding: .utf8))
-        #expect(
-            saved.count == HealthLog.maximumEvents && saved.suffix(2).map(\.kind) == [.late, .crashed]
-                && saved.suffix(2).map(\.engine) == [.medium, .nano] && !saved.contains { $0.kind == .hung })
-        #expect(saved.allSatisfy { (0...100).contains($0.load.cpu) && [1, 2, 4].contains($0.load.memory) })
+        #expect(saved.count == HealthLog.maximumEvents)
+        #expect(saved.suffix(2).map(\.kind) == [.late, .crashed])
+        #expect(saved.suffix(2).map(\.engine) == [.medium, .nano])
+        #expect(saved.suffix(2).map(\.load) == [busy, busy])
+        #expect(saved.suffix(2).map(\.date) == [now, now])
+        #expect(!saved.contains { $0.kind == .hung })
         #expect(try Data(contentsOf: file).count < 25_000)
         #expect(HealthEvent.read("壊れた\t行\n1\tlate\tnano\t1\t2\t3\n").isEmpty)
     }
 
-    /// 待ち時間の上限を過ぎて処理を進めた場合だけ数える
-    @Test func countsWhatWasMissed() {
-        var r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.type("kaigi")
-        r.key(.space)
-        #expect(r.s.missed == 0)
-        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.isSlow = true
-        r.type("kaigi")
-        r.key(.space)
-        #expect(r.s.isWaiting && r.s.missed == 0)
-        r.expireWait()
-        #expect(r.s.missed == 1)
-        // 変換結果が届いた後にタイマーが発火しても数えない
-        r = Rig("会議/かいぎ", ["かいぎ": ["会議"]])
-        r.isSlow = true
-        r.type("kaigi")
-        r.key(.space)
-        r.answer()
-        r.expireWait()
-        #expect(r.s.missed == 0)
+    /// 実際に計測した値は、決まった範囲に収まる
+    @Test func measuresThisMac() {
+        let load = MacLoad.measure()
+        #expect((0...100).contains(load.cpu))
+        #expect((-1...100).contains(load.gpu))
+        #expect([1, 2, 4].contains(load.memory))
+        #expect((0...3).contains(load.heat))
     }
 
     /// クラッシュ記録のうち、入力した文字やユーザー名を含みうる項目を診断情報に入れない
     @Test func diagnosticsLeaveOutWhatWasTyped() throws {
-        let folder = folder()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let folder = temp.url
         let typed = "ひみつの文章"
         let user = "/Users/hanako"
         let body: [String: Any] = [
@@ -167,24 +161,30 @@ import Testing
             name: "Mitsukey", version: "0.9", engine: .nano, events: [event(.late, 3), event(.crashed, 2)],
             tally: tally, reports: folder)
         let text = String(decoding: data, as: UTF8.self)
-        #expect(
-            !text.contains("ひみつ") && !text.contains("hanako") && !text.contains(NSUserName())
-                && !text.contains(ProcessInfo.processInfo.hostName))
+        #expect(!text.contains("ひみつ"))
+        #expect(!text.contains("hanako"))
         let all = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        // 実行中のユーザー名とホスト名は、キー（"mac" など）と重なりうるため、値だけを調べる
+        func values(_ x: Any) -> [String] {
+            if let d = x as? [String: Any] { return d.values.flatMap(values) }
+            if let a = x as? [Any] { return a.flatMap(values) }
+            return ["\(x)"]
+        }
+        let leaves = values(all)
+        #expect(!leaves.contains { $0.contains(NSUserName()) || $0.contains(ProcessInfo.processInfo.hostName) })
         let conversions = try #require(all["conversions"] as? [String: [String: [String: Int]]])
+        #expect(Array(conversions.keys) == ["nano"])
         #expect(
-            Array(conversions.keys) == ["nano"]
-                && conversions["nano"]?["24h"] == [
-                    "asked": 5, "answered": 4, "inTime": 3, "milliseconds": 500, "stops": 0,
-                ])
+            conversions["nano"]?["24h"] == ["asked": 5, "answered": 4, "inTime": 3, "milliseconds": 500, "stops": 0])
         let crashes = try #require(all["crashes"] as? [[String: Any]])
         let frames = try #require(crashes.first?["frames"] as? [[String: Any]])
         #expect(
             crashes.count == 1 && (all["events"] as? [Any])?.count == 2 && frames.count == 2
                 && frames[0]["symbol"] as? String == "pthread_kill"
                 && frames[0]["image"] as? String == "libsystem_kernel.dylib")
-        #expect(
-            (crashes[0]["exception"] as? [String: String]) == ["type": "EXC_CRASH", "signal": "SIGABRT"]
-                && (all["mac"] as? [String: Any])?["model"] as? String != "")
+        #expect((crashes[0]["exception"] as? [String: String]) == ["type": "EXC_CRASH", "signal": "SIGABRT"])
+        let mac = try #require(all["mac"] as? [String: Any])
+        let model = try #require(mac["model"] as? String)
+        #expect(!model.isEmpty)
     }
 }

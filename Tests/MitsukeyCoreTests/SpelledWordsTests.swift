@@ -12,12 +12,12 @@ import Testing
 
     @Test func listTellsWordsApart() {
         // commit は「こ」を c で入力するため英字が残り、一覧に載せる必要が無い
-        #expect(
-            EnglishWords.occurs(in: "kinouissuewo") && EnglishWords.occurs(in: "editsuru")
-                && !EnglishWords.occurs(in: "kinounohanasi"))
-        #expect(
-            EnglishWords.isDoubtful("issue") == false && EnglishWords.isDoubtful("main") == true
-                && EnglishWords.isDoubtful("howait") == nil)
+        #expect(EnglishWords.occurs(in: "kinouissuewo"))
+        #expect(EnglishWords.occurs(in: "editsuru"))
+        #expect(!EnglishWords.occurs(in: "kinounohanasi"))
+        #expect(EnglishWords.isDoubtful("issue") == false)
+        #expect(EnglishWords.isDoubtful("main") == true)
+        #expect(EnglishWords.isDoubtful("howait") == nil)
     }
 
     /// main は「毎日」の途中かもしれないため、続きの入力、停止、確定まで待つ

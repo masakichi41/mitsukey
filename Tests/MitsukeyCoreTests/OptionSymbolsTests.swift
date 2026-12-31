@@ -3,7 +3,7 @@ import Testing
 @testable import MitsukeyCore
 
 /// ⌥ で入力する記号と ⌥スペースが、英単語を含む文でもそのまま入ること
-@Suite struct Literals {
+@Suite struct OptionSymbols {
     /// 英単語以外はカタカナで返る
     private func rig(_ sentence: String) -> Rig {
         var r = Rig(sentence)

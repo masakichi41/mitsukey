@@ -4,7 +4,7 @@ import Testing
 @testable import MitsukeyCore
 
 /// Options.editsInPlace: ←→ で選んだ文節の位置に入力して直す
-@Suite struct InPlace {
+@Suite struct EditInPlace {
     private static let script = """
         今日/きょう は 友達/ともだち と 公園/こうえん に 行く/いく 予定/よてい です 今日/きょう は 友達お/ともだちお 公園/こうえん に 行く/いく
         今日/きょう は 友達/ともだち と 会議/かいぎ に 行く/いく 予定/よてい 友達/ともだち と 家族/かぞく と 会議/かいぎ に 予定/よてい です 公園/こうえん に 行く/いく
@@ -343,16 +343,16 @@ import Testing
         for on in [false, true] {
             var r = rig(on: on, others: ["きょうはともだちとこうえんにいく": [Rig.words("今日/きょう は 友達/ともだち と 講演/こうえん に 行く/いく")]])
             r.key(.space)
-            #expect(r.shown == "今日は友達と|[講演に]|行く")
+            #expect(r.shown == "今日は友達と|[講演に]|行く", "\(on)")
             var t = r
             t.type("yotei")
-            #expect(t.text + t.s.preedit.text == "今日は友達と講演に行く予定")
+            #expect(t.text + t.s.preedit.text == "今日は友達と講演に行く予定", "\(on)")
             t = r
             t.key(.backspace)
-            #expect(t.shown == "今日は友達と講演に|い")
+            #expect(t.shown == "今日は友達と講演に|い", "\(on)")
             r.keys(.left, .right)
             r.type("kaigini")
-            #expect(r.text + r.s.preedit.text == (on ? "今日は友達と講演に会議に行く" : "今日は友達と講演に行く会議に"))
+            #expect(r.text + r.s.preedit.text == (on ? "今日は友達と講演に会議に行く" : "今日は友達と講演に行く会議に"), "\(on)")
         }
     }
 
@@ -369,7 +369,9 @@ import Testing
                 a.key(k)
                 b.key(k)
             }
-            #expect(a.shown == b.shown && a.text == b.text && a.rows == b.rows, "\(keys)")
+            #expect(a.shown == b.shown, "\(keys)")
+            #expect(a.text == b.text, "\(keys)")
+            #expect(a.rows == b.rows, "\(keys)")
         }
         for keys: [Key] in [[], [.left], [.left, .left], [.space], [.escape], [.escape, .escape]] {
             var a = rig(on: false)
@@ -392,7 +394,9 @@ import Testing
                 }
                 a.key(plain)
                 b.key(option)
-                #expect(a.shown == b.shown && a.caret == b.caret && a.rows == b.rows, "\(keys) \(option)")
+                #expect(a.shown == b.shown, "\(keys) \(option)")
+                #expect(a.caret == b.caret, "\(keys) \(option)")
+                #expect(a.rows == b.rows, "\(keys) \(option)")
             }
         }
         var e = Rig()
@@ -401,18 +405,8 @@ import Testing
         #expect(!consumed)
         for k: Key in [.optionLeft, .optionRight] {
             let consumed = e.key(k)
-            #expect(!consumed)
+            #expect(!consumed, "\(k)")
         }
-        // Ghostty では ⌥ が届かないため、⌃ でも操作できる（オフの場合は Apple の割り当てと同じ）
-        func control(_ c: Character, _ on: Bool) -> Key? {
-            Key(KeyPress(code: 0, control: true, base: c), editsInPlace: on)
-        }
-        #expect("bfw".map { control($0, true) } == [.optionLeft, .optionRight, .optionBackspace])
-        #expect("bfw".map { control($0, false) } == [.left, .right, .shiftRight])
-        #expect(Key(KeyPress(code: 51, option: true)) == .optionBackspace)
-        #expect(Key(KeyPress(code: 123, option: true)) == .optionLeft)
-        #expect(Key(KeyPress(code: 124, option: true)) == .optionRight)
-        #expect(Key(KeyPress(code: 123, shift: true, option: true)) == .shiftLeft)
     }
 
     /// 途中を直している間は、先頭の文節の自動確定と予測を止める
@@ -434,7 +428,7 @@ import Testing
         #expect(r.text + r.s.preedit.text == "今日は友達と家族と公園に行く予定")
         var p = Rig(Self.script)
         p.s.options.editsInPlace = true
-        p.s.phrases.add(Rig.words("家族/かぞく と 会議/かいぎ に").map { Learned($0.surface, $0.reading, isChosen: false) })
+        p.s.phrases.add(learned("家族/かぞく と 会議/かいぎ に"))
         p.type("kazokuto")
         p.pause()
         #expect(p.rows.contains("家族と会議に"))
@@ -653,7 +647,8 @@ import Testing
         d.key(.space)
         #expect(d.shown == "今日は|[友達と]|公園に行く")
         d.key(.escape)
-        #expect(d.shown == r.shown && d.caret == r.caret)
+        #expect(d.shown == r.shown)
+        #expect(d.caret == r.caret)
         d.key(.escape)
         #expect(d.shown == "今日は友達お公園に行く")
         // 続けて編集でき、停止するたびに変換後の形を表示する
@@ -894,7 +889,7 @@ import Testing
 }
 
 /// 文末がユーザーの選んだ文節でも、直した後の return で文字が二重にならないこと
-@Suite struct InPlaceReview {
+@Suite struct EditInPlaceReview {
     @Test func returnDoesNotDoubleTheRun() {
         var r = Rig(
             "今日/きょう は 友達/ともだち と 公園/こうえん に 行く/いく 家族/かぞく と 会議/かいぎ に", ["いく": ["行く", "育"], "かぞくと": ["家族と", "家族都"]])

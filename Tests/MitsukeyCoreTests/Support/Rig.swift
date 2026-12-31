@@ -123,7 +123,7 @@ struct Rig {
                 ? others.first { k in keyWords[k] != nil || likelyKeys.contains(where: k.contains) } ?? asked : asked
             run(s.convertedKeys(keyWords[k] ?? spotWords(k), keys: k, asked: asked, left: left))
         case .correct(let k, let left):
-            guard let f = fixes[k].map({ Self.fix(k, $0.keys, Self.words($0.words)) }) ?? fixer?(k) else { break }
+            guard let f = fixes[k].map({ Self.fix(k, $0.keys, Self.words($0.words)) }) else { break }
             offered.append((k, f.keys))
             run(s.corrected(f, keys: k, left: left))
         case .predict(let q): run(s.predicted(predicts?(q) ?? q.past, for: q))
@@ -160,9 +160,8 @@ struct Rig {
     var keyWords: [String: [KeyWord]] = [:]
     /// 英語まじりの変換で、これを含むキー入力の読み方を選ぶ
     var likelyKeys: [String] = []
-    /// キー入力ごとの訂正（訂正後のキー入力と変換結果）で、無ければ fixer を使う
+    /// キー入力ごとの訂正（訂正後のキー入力と変換結果）
     var fixes: [String: (keys: String, words: String)] = [:]
-    var fixer: ((String) -> Typo.Fix?)?
     /// 返した訂正の、元のキー入力と訂正後のキー入力
     var offered: [(keys: String, fixed: String)] = []
 
@@ -233,9 +232,7 @@ struct Rig {
     private func stats(_ n: Int) -> ReadingStats? {
         probability == nil && !isHalfTyped
             ? nil
-            : ReadingStats(
-                next: .init(repeating: .init(end: isHalfTyped ? -9 : 0, particle: 0, entropy: 0, best: 0), count: n),
-                logp: .init(repeating: 0, count: n))
+            : .flat(n, end: isHalfTyped ? -9 : 0)
     }
     mutating func expireWait() { if let t = timers.last(where: { $0.0 == .wait }) { run(s.fired(.wait, token: t.1)) } }
     mutating func eisu() {

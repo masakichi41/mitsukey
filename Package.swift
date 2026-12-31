@@ -5,9 +5,9 @@ import PackageDescription
 let engineLibrary = Context.packageDirectory + "/.build/engine/release"
 
 // 最適化した debug ビルド（release より差分ビルドが速いため、テストに使う）
-let isFast = Context.environment["MITSUKEY_FAST"] != nil
-let fast: [SwiftSetting] = isFast ? [.unsafeFlags(["-O"])] : []
-// 変換エンジンに依存するターゲットを除く（Rust と CMake なしで、テストとアプリ側のコンパイルを確認できる）
+let fast: [SwiftSetting] = Context.environment["MITSUKEY_FAST"] != nil ? [.unsafeFlags(["-O"])] : []
+// 変換エンジンに依存するターゲットを除く（Rust と CMake なしで、
+// テストとアプリ側のコンパイルを確認できる）
 let hasEngine = Context.environment["MITSUKEY_NO_ENGINE"] == nil
 
 let mainActor: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
@@ -56,8 +56,13 @@ let package = Package(
         .executableTarget(
             name: "MitsukeyUpdater", dependencies: ["MitsukeyLink", .product(name: "Sparkle", package: "Sparkle")],
             swiftSettings: mainActor),
+        // テストで共有する道具（release でもビルドされるため、@testable import は使わない）
+        .target(name: "MitsukeyTestSupport", path: "Tests/MitsukeyTestSupport", swiftSettings: fast),
         .testTarget(
-            name: "MitsukeyCoreTests", dependencies: ["MitsukeyCore", "MitsukeyLink"],
-            swiftSettings: isFast ? [.define("FAST")] : []),
+            name: "MitsukeyCoreTests", dependencies: ["MitsukeyCore", "MitsukeyTestSupport"], swiftSettings: fast),
+        // 実際のファイルや UserDefaults を使うテストが多い
+        .testTarget(
+            name: "MitsukeyLinkTests", dependencies: ["MitsukeyCore", "MitsukeyLink", "MitsukeyTestSupport"],
+            swiftSettings: fast),
     ] + (hasEngine ? engineTargets : [])
 )

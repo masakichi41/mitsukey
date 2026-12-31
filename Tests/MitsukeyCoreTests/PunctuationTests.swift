@@ -2,7 +2,6 @@ import Foundation
 import Testing
 
 @testable import MitsukeyCore
-@testable import MitsukeyLink
 
 /// 内部では「、。」のまま扱い、表示と確定する文字だけを変える
 @Suite struct PunctuationTests {
@@ -16,19 +15,19 @@ import Testing
 
     /// rawValue は Apple の設定値と同じ
     @Test func typesTheChosenMarks() {
-        #expect(
-            Punctuation.allCases.map(\.rawValue) == [0, 1, 2, 3]
-                && Punctuation.allCases.map(\.marks) == ["、。", "，。", "、．", "，．"])
+        #expect(Punctuation.allCases.map(\.rawValue) == [0, 1, 2, 3])
+        #expect(Punctuation.allCases.map(\.marks) == ["、。", "，。", "、．", "，．"])
         for kind in Punctuation.allCases {
             var r = rig(kind)
             r.type("kyouha,ame.")
             let m = Array(kind.marks)
-            #expect(r.shown == "今日は\(m[0])雨\(m[1])")
+            #expect(r.shown == "今日は\(m[0])雨\(m[1])", "\(kind)")
             r.eisu()
-            #expect(r.text == "今日は\(m[0])雨\(m[1])" && r.s.lastText == r.text)
+            #expect(r.text == "今日は\(m[0])雨\(m[1])", "\(kind)")
+            #expect(r.s.lastText == r.text, "\(kind)")
             // 再変換しても、クライアントにある文字と同じ
             r.run(r.s.reconvertLast())
-            #expect(r.shown.replacing(/[\[\]|]/, with: "") == "今日は\(m[0])雨\(m[1])")
+            #expect(r.shown.replacing(/[\[\]|]/, with: "") == "今日は\(m[0])雨\(m[1])", "\(kind)")
         }
     }
 
@@ -36,7 +35,8 @@ import Testing
         var r = rig(.both, "3.5/3.5 、")
         r.type("3.5,")
         #expect(r.shown == "3.5，")
-        #expect(Punctuation.both.read("約３．５，それ．") == "約３．５、それ。" && Punctuation.standard.read("あ，") == "あ，")
+        #expect(Punctuation.both.read("約３．５，それ．") == "約３．５、それ。")
+        #expect(Punctuation.standard.read("あ，") == "あ，")
     }
 
     /// クライアントに元からあった句読点は変えない
@@ -56,7 +56,9 @@ import Testing
         var r = rig(.comma, "、", ["、": ["、", "，", "､"]])
         r.type(",")
         r.keys(.space, .space)
-        #expect(r.rows.first == "，" && r.rows.contains("、") && Set(r.rows).count == r.rows.count)
+        #expect(r.rows.first == "，")
+        #expect(r.rows.contains("、"))
+        #expect(Set(r.rows).count == r.rows.count)
     }
 
     private func registered(_ sentence: String, _ lists: [String: [String]] = [:], _ words: (String, String)...) -> Rig
@@ -73,11 +75,12 @@ import Testing
         r.type("mitukihaame.")
         #expect(r.shown == "ミツ、は雨．")
         r.eisu()
-        #expect(
-            r.text == "ミツ、は雨．" && r.s.lastText == r.text
-                && r.learned.flatMap(\.self).map(\.surface).joined() == "ミツ、は雨。")
+        #expect(r.text == "ミツ、は雨．")
+        #expect(r.s.lastText == r.text)
+        #expect(r.learned.flatMap(\.self).map(\.surface).joined() == "ミツ、は雨。")
         r.run(r.s.reconvertLast())
-        #expect(r.s.preedit.text == "ミツ、は雨．" && r.text.isEmpty)
+        #expect(r.s.preedit.text == "ミツ、は雨．")
+        #expect(r.text.isEmpty)
         r.key(.space)
         #expect(r.shown == "[蜜]|は雨．")
         r.key(.up)
@@ -113,16 +116,18 @@ import Testing
             func isClean(_ s: String) -> Bool { !s.unicodeScalars.contains { (0xE000...0xF8FF).contains($0.value) } }
             r.type("mitukihaame.")
             r.s.options.punctuation = next
-            #expect(r.shown == "ミツ、は雨" + (next == .standard || next == .comma ? "。" : "．"))
+            #expect(r.shown == "ミツ、は雨" + (next == .standard || next == .comma ? "。" : "．"), "\(next)")
             r.key(.space)
-            #expect(isClean(r.shown) && r.rows.allSatisfy(isClean))
+            #expect(isClean(r.shown), "\(next)")
+            #expect(r.rows.allSatisfy(isClean), "\(next)")
             r.key(.up)
             r.eisu()
-            #expect(isClean(r.text) && isClean(r.s.lastText ?? ""), "\(next) \(r.text)")
+            #expect(isClean(r.text), "\(next) \(r.text)")
+            #expect(isClean(r.s.lastText ?? ""), "\(next) \(r.text)")
             r.s.options.punctuation = .standard
-            #expect(isClean(r.s.lastText ?? ""))
+            #expect(isClean(r.s.lastText ?? ""), "\(next)")
             r.run(r.s.reconvertLast())
-            #expect(isClean(r.s.preedit.text))
+            #expect(isClean(r.s.preedit.text), "\(next)")
         }
     }
 
@@ -163,12 +168,14 @@ import Testing
         var r = rig(.both, "はい 、 雨/あめ 、", ["あめ": ["雨", "飴"], "はい、あめ、": ["灰、雨、", "はい、雨、"]])
         r.s.options.editsInPlace = true
         r.run(r.s.reconvert(there, left: "それは，"))
-        #expect(r.s.preedit.text == "はい、飴，" && r.s.context == "それは、")
+        #expect(r.s.preedit.text == "はい、飴，")
+        #expect(r.s.context == "それは、")
         r.keys(.right, .right, .space)
         #expect(r.shown == "はい、|[雨]|，")
         r.key(.whole)
         r.key(.space)
-        #expect(r.s.preedit.text == "灰、雨，" || r.s.preedit.text == "はい、雨，", "\(r.shown) \(r.visible)")
+        #expect(r.shown == "[灰、雨，]")
+        #expect(r.visible == ["はい、雨，", "*灰、雨，"])
         // 確定した後の入力は、選んだ種類になる
         r.eisu()
         r.type(",")
@@ -180,39 +187,7 @@ import Testing
         r.key(.right)
         r.key(.space)
         let below = r.s.popup.map { $0.rows.dropFirst($0.first).map(\.text) } ?? []
-        #expect(below.contains("、") && Set(below).count == below.count, "\(r.shown) \(below)")
-    }
-
-    /// 未保存の項目は Apple の初期値（数字は全角、句読点は「、。」）、設定自体が無ければ半角にする
-    @Test func followsApple() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-test-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let own = try #require(UserDefaults(suiteName: folder.appendingPathComponent("own").path))
-        let apple = try #require(UserDefaults(suiteName: folder.appendingPathComponent("apple").path))
-        func now() -> (Bool, Punctuation) {
-            let m = Marks(own, apple: apple)
-            return (m.fullWidthDigits, m.punctuation)
-        }
-        #expect(now() == (false, .standard))
-        apple.set(1, forKey: "JIMPrefVersionKey")
-        #expect(now() == (true, .standard))
-        // 旧バージョンから移行した場合は false が書き込まれ、半角と「、。」のまま
-        own.set(false, forKey: Switch.digitsFromApple.key)
-        own.set(false, forKey: Switch.punctuationFromApple.key)
-        #expect(now() == (false, .standard))
-        own.set(3, forKey: Punctuation.key)
-        #expect(now() == (false, .both))
-        own.set(true, forKey: Switch.digitsFromApple.key)
-        own.set(true, forKey: Switch.punctuationFromApple.key)
-        #expect(now() == (true, .standard))
-        apple.set(false, forKey: AppleInput.digitsKey)
-        apple.set(1, forKey: AppleInput.punctuationKey)
-        #expect(now() == (false, .comma))
-        // 未知の値は標準の句読点にする
-        apple.set(9, forKey: AppleInput.punctuationKey)
-        #expect(now() == (false, .standard))
-        // 句読点だけ独自の設定にした場合
-        own.set(false, forKey: Switch.punctuationFromApple.key)
-        #expect(now() == (false, .both))
+        #expect(below.contains("、"), "\(r.shown) \(below)")
+        #expect(Set(below).count == below.count, "\(r.shown) \(below)")
     }
 }

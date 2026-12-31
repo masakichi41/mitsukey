@@ -19,9 +19,10 @@ import Testing
             #expect(b.otherReadings == others, "\(keys)")
             for r in others {
                 let x = b.reread(as: r)
-                #expect(x?.kana == r && x?.typed == keys)
-                #expect(x?.otherReadings == [kana])
-                #expect(x?.reread(as: kana)?.kana == kana)
+                #expect(x?.kana == r, "\(r)")
+                #expect(x?.typed == keys, "\(r)")
+                #expect(x?.otherReadings == [kana], "\(r)")
+                #expect(x?.reread(as: kana)?.kana == kana, "\(r)")
             }
         }
         // 2か所あれば1か所ずつ替え、後ろから3か所目以前と、後ろに8文字続く箇所は対象外
@@ -41,16 +42,19 @@ import Testing
         #expect(b.otherReadings == ["そんあこ"])
         "toha".forEach { b.insert($0) }
         b.settleReadings()
-        #expect(
-            b.otherReadings.isEmpty && b.kana == "そんなことは" && b.typed == "sonnakotoha" && b.plainKeys == "sonnnakotoha")
-        #expect(b.reread(as: "そんあことは") == nil && b.reread(as: "そんな") != nil)
+        #expect(b.otherReadings.isEmpty)
+        #expect(b.kana == "そんなことは")
+        #expect(b.typed == "sonnakotoha")
+        #expect(b.plainKeys == "sonnnakotoha")
+        #expect(b.reread(as: "そんあことは") == nil)
+        #expect(b.reread(as: "そんな") != nil)
     }
 
     /// plainKeys は、読み分けなしで同じ読みになるキー入力（訂正の比較に使う）
     @Test func plainKeys() {
         let b = buffer("sonnahannni").reread(as: "そんなはんに")!
-        #expect(
-            b.plainKeys == "sonnnahannni" && RomajiBuffer(typing: b.plainKeys, fullWidthDigits: false).kana == b.kana)
+        #expect(b.plainKeys == "sonnnahannni")
+        #expect(RomajiBuffer(typing: b.plainKeys, fullWidthDigits: false).kana == b.kana)
         #expect(buffer("rennai").plainKeys == "rennai")
     }
 
@@ -80,7 +84,8 @@ import Testing
         var done = r
         done.eisu()
         #expect(done.inserted == ["単にです"])
-        #expect(done.learned.last?.first?.reading == "たんに" && done.learned.last?.first?.isChosen == true)
+        #expect(done.learned.last?.first?.reading == "たんに")
+        #expect(done.learned.last?.first?.isChosen == true)
         r.key(.escape)
         #expect(r.shown == "単位です")
         // 点差が大きければ、もう一方の読みは使わない
@@ -120,7 +125,8 @@ import Testing
         var c = Rig("そんな 話/はなし です")
         c.isSlow = true
         c.type("sonnahanasidesu")
-        _ = c.s.prepareToCommit()
+        // 変換の結果を待っている間は、確定できない
+        #expect(!c.s.prepareToCommit().isReady)
         c.answer()
         c.eisu()
         #expect(c.text == "そんな話です")
@@ -180,22 +186,27 @@ import Testing
     /// 英単語の前の読みはかなの変換、後ろの読みは英語まじりの変換が決める
     @Test func readsEitherSideOfEnglish() {
         var t = typed("sonnakotowogithubdesuru", "そんな こと を")
-        #expect(t.reading.hasPrefix("そんなことを") && t.inserted.contains("GitHub"), "\(t)")
+        #expect(t.reading.hasPrefix("そんなことを"), "\(t)")
+        #expect(t.inserted.contains("GitHub"), "\(t)")
         t = typed("annaiwogithubnikaku", "案内/あんない を")
-        #expect(t.reading.hasPrefix("あんないを") && t.inserted.contains("GitHub"), "\(t)")
+        #expect(t.reading.hasPrefix("あんないを"), "\(t)")
+        #expect(t.inserted.contains("GitHub"), "\(t)")
         t = typed("githubnoannaiwoyomu", likely: ["annnai"])
-        #expect(t.reading.contains("のあんないをよむ") && t.inserted.hasPrefix("GitHub"), "\(t)")
+        #expect(t.reading.contains("のあんないをよむ"), "\(t)")
+        #expect(t.inserted.hasPrefix("GitHub"), "\(t)")
         // 選んだ後は、その読み方のキー入力で依頼する
         #expect(t.asked.last == "githubnoannnaiwoyomu")
         // 「れんあい」のほうが確からしい場合
         t = typed("githubderennaisuru")
-        #expect(t.reading.contains("でれんあいする") && t.inserted.hasPrefix("GitHub"), "\(t)")
+        #expect(t.reading.contains("でれんあいする"), "\(t)")
+        #expect(t.inserted.hasPrefix("GitHub"), "\(t)")
         #expect(t.asked.last == "githubderennaisuru")
     }
 
     @Test func fullSpellingIsUnchanged() {
         let t = typed("sonnnakotowogithubdesuru", "そんな こと を")
-        #expect(t.reading.hasPrefix("そんなことを") && t.inserted.contains("GitHub"), "\(t)")
+        #expect(t.reading.hasPrefix("そんなことを"), "\(t)")
+        #expect(t.inserted.contains("GitHub"), "\(t)")
         #expect(t.asked.allSatisfy("sonnnakotowogithubdesuru".hasPrefix))
     }
 
@@ -222,7 +233,7 @@ import Testing
         r.english = ["channel": "channel"]
         r.likelyKeys = ["channel"]
         r.type("channe")
-        #expect(r.s.preedit.text == "ちゃんね" || r.shown == "チャンネ", "\(r.shown)")
+        #expect(r.shown == "チャンネ")
         r.type("l")
         r.pause()
         r.type("wo")
@@ -233,7 +244,8 @@ import Testing
     /// 語には、読みを合わせた sonnna ではなく、入力どおりの sonna を保持する
     @Test func wordsKeepTheTypedKeys() {
         var b = RomajiBuffer(typing: "sonnagithub", fullWidthDigits: false).reread(as: "そんな")!
-        #expect(b.plainKeys == "sonnnagithub" && b.typed == "sonnagithub")
+        #expect(b.plainKeys == "sonnnagithub")
+        #expect(b.typed == "sonnagithub")
         #expect(b.typedOffsets == [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11])
         b = RomajiBuffer(typing: "kaigi", fullWidthDigits: false)
         #expect(b.typedOffsets == Array(0...5))

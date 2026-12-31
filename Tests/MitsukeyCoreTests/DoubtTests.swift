@@ -104,9 +104,9 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         for k in [Key.space, .left, .right, .down] {
             var x = r
             x.keys(k, .escape)
-            #expect(x.shown == "きょうはかいぎ")
+            #expect(x.shown == "きょうはかいぎ", "\(k)")
             x.eisu()
-            #expect(x.inserted == ["きょうはかいぎ"])
+            #expect(x.inserted == ["きょうはかいぎ"], "\(k)")
         }
     }
 
@@ -121,9 +121,9 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         r.isSlow = false
         r.key(.escape)
         r.eisu()
-        #expect(
-            r.text.count == r.learned.flatMap { $0 }.map(\.surface).joined().count && !r.text.hasPrefix("今日は今日は")
-                && !r.text.contains("きょうは今日は") && !r.text.contains("今日はきょうは"))
+        #expect(r.inserted == ["今日は", "こうえんにともだちとさんぽにいく"])
+        #expect(r.text == "今日はこうえんにともだちとさんぽにいく")
+        #expect(r.learned.map { $0.map(\.surface).joined() } == [r.text])
     }
 
     /// カタカナで確定したことが無い語は、ほかの候補より英語のつづりを先に出す
@@ -139,9 +139,9 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         }
         for idea in ["こみっと/こみっと し て", "Commit/こみっと し て"] {
             var r = rig(idea, [Rig.hint(.english, "commit/こみっと し て")])
-            #expect(r.s.preedit.text == "commitして")
+            #expect(r.s.preedit.text == "commitして", "\(idea)")
             r.eisu()
-            #expect(r.inserted == ["commitして"])
+            #expect(r.inserted == ["commitして"], "\(idea)")
         }
         #expect(rig("こみっと/こみっと し て").s.preedit.text == "こみっとして")
         #expect(rig("Commit/こみっと し て").s.preedit.text == "Commitして")
@@ -161,7 +161,8 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         var r = typed()
         r.type("kouenndeumakuhanaseruyounirennsyuusuru")
         r.key(.space)
-        #expect(r.text.isEmpty ? r.shown.hasPrefix("[公園で]") : !r.s.preedit.text.contains("公園"))
+        #expect(r.text.isEmpty)
+        #expect(r.shown == "[公園で]|うまく話せるように練習する")
         // ユーザーがかなやカタカナに変えた部分は変えない
         for key in [Key.escape, .script(.katakana)] {
             var k = typed()
@@ -225,7 +226,6 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         r.pause()
         return r
     }
-    private let park = "今日/きょう は 公園/こうえん に 行く/いく"
 
     /// サジェストウィンドウの表示前と表示後で、スペースの結果が同じになること
     @Test func spaceTakesTheFirstRow() {
@@ -240,13 +240,13 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         for r in all {
             var quick = r
             var slow = paused(r)
-            #expect(slow.rows.count > 0)
+            #expect(slow.rows.count > 0, "\(r)")
             let first = slow.rows.first
             quick.key(.space)
             slow.key(.space)
-            #expect(
-                slow.shown == quick.shown && slow.shown.contains("[") && slow.chosen == first,
-                "\(quick.shown) \(slow.shown)")
+            #expect(slow.shown == quick.shown, "\(quick.shown) \(slow.shown)")
+            #expect(slow.shown.contains("["), "\(quick.shown) \(slow.shown)")
+            #expect(slow.chosen == first, "\(quick.shown) \(slow.shown)")
             // 2回目以降も同じ順番
             for _ in 0..<2 {
                 quick.key(.space)
@@ -288,21 +288,24 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
             k.pause()
             #expect(k.rows == ["懐疑に"], "\(kept)")
             k.key(.space)
-            #expect(k.s.preedit.text == kept + "懐疑に")
+            #expect(k.s.preedit.text == kept + "懐疑に", "\(undo)")
         }
     }
 
     /// ↑ で隠れていた行に戻ると、その分だけ高くなる
     @Test func windowIsAsTallAsItsRows() {
         let two = paused(rig("今日/きょう は 会議/かいぎ に", "今日/きょう は 懐疑/かいぎ に", "今日/きょう は 会議/かいぎ 二/に"))
-        #expect(two.rows.count == two.s.popup?.drawnRows && two.rows.count < 5)
+        #expect(two.rows.count == two.s.popup?.drawnRows)
+        #expect(two.rows.count < 5)
         var r = Rig("期間/きかん", ["きかん": ["期間", "機関"]])
         r.type("kikann")
         r.key(.space)
-        #expect(r.visible == ["期間", "*機関", "キカン"] && r.s.popup?.drawnRows == 3)
+        #expect(r.visible == ["期間", "*機関", "キカン"])
+        #expect(r.s.popup?.drawnRows == 3)
         r.key(.up)
         r.key(.up)
-        #expect(r.visible == ["キカン", "*きかん", "期間", "機関", "キカン"] && r.s.popup?.drawnRows == 5)
+        #expect(r.visible == ["キカン", "*きかん", "期間", "機関", "キカン"])
+        #expect(r.s.popup?.drawnRows == 5)
         // 番号つきの一覧も、9行より少なければその分だけ低くする
         var few = r.s.popup!
         few.isFull = true
@@ -318,7 +321,8 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         hidden.probability = 0.1
         hidden.type("hasi")
         hidden.pause()
-        #expect(hidden.shown == "はし" && hidden.rows == ["橋", "端"])
+        #expect(hidden.shown == "はし")
+        #expect(hidden.rows == ["橋", "端"])
         // 前の文節が不確かなら、その候補は出す
         #expect(paused(rig("今日/きょう は 会議/かいぎ に", "京/きょう は 会議/かいぎ に", isHalfTyped: true)).rows == ["京は"])
     }
@@ -403,7 +407,8 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         var typed = r
         typed.type("t")
         typed.answer()
-        #expect(typed.s.popup == nil && typed.pending.isEmpty)
+        #expect(typed.s.popup == nil)
+        #expect(typed.pending.isEmpty)
         let first = asks()[0]
         r.pending = []
         r.reply(first)
@@ -416,7 +421,8 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         quiet.isSlow = true
         quiet.pause()
         quiet.answer()
-        #expect(quiet.s.popup == nil && quiet.pending.isEmpty)
+        #expect(quiet.s.popup == nil)
+        #expect(quiet.pending.isEmpty)
     }
 
     /// サジェストウィンドウの表示後に、遅れた変換で前の文節が分かれても、文字が失われないこと

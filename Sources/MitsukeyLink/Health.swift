@@ -159,23 +159,39 @@ public final class HealthLog: @unchecked Sendable {
     public static let folder = SupportFolder.health, name = "events.tsv"
     static let maximumEvents = 500, maximumAgeInDays = 14.0
     private let folder: URL
+    private let clock: @Sendable () -> Date
+    private let measure: @Sendable () -> MacLoad
+    private let lateDelay: Double
     private let queue = DispatchQueue(label: "mitsukey.health", qos: .utility)
     // 以下は queue の中だけで使う
     private var events: [HealthEvent] = [], isLoaded = false, isWaiting = false
 
-    public init(_ folder: URL = HealthLog.folder) { self.folder = folder }
+    public convenience init(_ folder: URL = HealthLog.folder) {
+        self.init(folder, now: { Date() }, measure: { MacLoad.measure() })
+    }
+
+    /// テストでは、時刻、負荷の計測、遅延をまとめて保存するまでの秒数を差し替える
+    init(
+        _ folder: URL, now: @escaping @Sendable () -> Date, measure: @escaping @Sendable () -> MacLoad,
+        lateDelay: Double = 2
+    ) {
+        self.folder = folder
+        clock = now
+        self.measure = measure
+        self.lateDelay = lateDelay
+    }
 
     public func add(_ kind: HealthEvent.Kind, _ engine: EngineKind) {
-        let now = Date()
+        let now = clock()
         queue.async { [self] in
             load()
             if kind == .late, let last = events.last, last.kind == .late, now.timeIntervalSince(last.date) < 1 {
                 return
             }
-            events.append(HealthEvent(date: now, kind: kind, engine: engine, load: .measure()))
+            events.append(HealthEvent(date: now, kind: kind, engine: engine, load: measure()))
             guard !isWaiting else { return }
             isWaiting = true
-            queue.asyncAfter(deadline: .now() + (kind == .late ? 2 : 0)) { [self] in
+            queue.asyncAfter(deadline: .now() + (kind == .late ? lateDelay : 0)) { [self] in
                 isWaiting = false
                 save()
             }
@@ -189,8 +205,10 @@ public final class HealthLog: @unchecked Sendable {
     }
 
     private func save() {
+        let now = clock()
         events = Array(
-            events.filter { $0.date.timeIntervalSinceNow > -Self.maximumAgeInDays * 86_400 }.suffix(Self.maximumEvents))
+            events.filter { $0.date.timeIntervalSince(now) > -Self.maximumAgeInDays * 86_400 }.suffix(
+                Self.maximumEvents))
         do {
             try SupportFolder.write(
                 events.map(\.text).joined(separator: "\n") + "\n", to: folder.appending(path: Self.name))

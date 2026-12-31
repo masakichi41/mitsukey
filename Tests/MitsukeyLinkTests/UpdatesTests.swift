@@ -16,30 +16,32 @@ import Testing
 
     /// 公開鍵か URL の無いビルドでは確認しない
     @Test func needsTheKeyAndThePlace() {
-        #expect(
-            !Updates.isAvailable(nil) && !Updates.isAvailable(["SUFeedURL": "https://example.com/a.xml"])
-                && !Updates.isAvailable(["SUFeedURL": "https://example.com/a.xml", "SUPublicEDKey": ""]))
+        #expect(!Updates.isAvailable(nil))
+        #expect(!Updates.isAvailable(["SUFeedURL": "https://example.com/a.xml"]))
+        #expect(!Updates.isAvailable(["SUFeedURL": "https://example.com/a.xml", "SUPublicEDKey": ""]))
         #expect(Updates.isAvailable(["SUFeedURL": "https://example.com/a.xml", "SUPublicEDKey": "key"]))
     }
 
     /// 同じ状態は、常に同じ文字列になる
     @Test func statusSurvivesTheTrip() {
-        for s in [
-            UpdateStatus(.latest, date: now),
-            UpdateStatus(.ready, version: "0.9.1", notes: URL(string: "https://example.com/v0.9.1"), date: now),
-        ] {
-            #expect(UpdateStatus(rawValue: s.rawValue) == s && s.rawValue == s.rawValue)
-        }
-        #expect(UpdateStatus(rawValue: "") == nil && UpdateStatus(rawValue: "{\"state\":\"知らない\",\"date\":0}") == nil)
+        let latest = UpdateStatus(.latest, date: now)
+        let ready = UpdateStatus(.ready, version: "0.9.1", notes: URL(string: "https://example.com/v0.9.1"), date: now)
+        for s in [latest, ready] { #expect(UpdateStatus(rawValue: s.rawValue) == s) }
+        // キーの順序を固定しているため、保存済みの値と文字列のまま比べられる
+        #expect(latest.rawValue == #"{"date":821692800,"state":"latest"}"#)
+        #expect(
+            ready.rawValue
+                == #"{"date":821692800,"notes":"https:\/\/example.com\/v0.9.1","state":"ready","version":"0.9.1"}"#)
+        #expect(UpdateStatus(rawValue: "") == nil)
+        #expect(UpdateStatus(rawValue: "{\"state\":\"知らない\",\"date\":0}") == nil)
     }
 
     /// アップデート後は最新とみなす（バージョンは数値で比べる）
     @Test func seenFromTheRunningVersion() {
         let ready = UpdateStatus(.ready, version: "0.9.10", date: now)
         #expect(ready.seen(from: "0.9.9", now: now) == ready)
-        #expect(
-            ready.seen(from: "0.9.10", now: now).state == .latest
-                && ready.seen(from: "0.10.0", now: now).state == .latest)
+        #expect(ready.seen(from: "0.9.10", now: now).state == .latest)
+        #expect(ready.seen(from: "0.10.0", now: now).state == .latest)
     }
 
     /// 置き換えが途中で止まったまま「インストール中」を表示し続けない
@@ -57,14 +59,16 @@ import Testing
             Updates.mayLeave(
                 for: r, isSelected: selected, isComposing: composing, secondsSinceKeyDown: secondsSinceKeyDown)
         }
-        #expect(may(.asked, secondsSinceKeyDown: 3) && !may(.asked, secondsSinceKeyDown: 2))
-        #expect(may(.replaced) && !may(.replaced, secondsSinceKeyDown: 100))
-        #expect(
-            may(.replaced, selected: false, secondsSinceKeyDown: 3)
-                && !may(.replaced, selected: false, secondsSinceKeyDown: 2))
+        #expect(may(.asked, secondsSinceKeyDown: 3))
+        #expect(!may(.asked, secondsSinceKeyDown: 2))
+        #expect(may(.replaced))
+        #expect(!may(.replaced, secondsSinceKeyDown: 100))
+        #expect(may(.replaced, selected: false, secondsSinceKeyDown: 3))
+        #expect(!may(.replaced, selected: false, secondsSinceKeyDown: 2))
         // 変換中の文は、どの場合も失わない
         for r in [Updates.Reason.replaced, .asked] {
-            #expect(!may(r, composing: true) && !may(r, selected: false, composing: true))
+            #expect(!may(r, composing: true), "\(r)")
+            #expect(!may(r, selected: false, composing: true), "\(r)")
         }
     }
 

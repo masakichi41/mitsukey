@@ -1,10 +1,13 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyLink
 
 /// 変換の回数と速さの集計
 @Suite struct TallyTests {
+    /// フォルダは TallyLog が作る
+    private let temp = TempFolder(create: false)
     /// 時刻（ミリ秒）を指定して、依頼と応答を記録する
     private struct Clock {
         var waits = TallyWaits(), sum = Tally()
@@ -25,9 +28,12 @@ import Testing
         c.answer(c.ask(1000), 1300)
         c.answer(c.ask(2000), 2480)
         c.answer(c.ask(3000), 3001, isAnswered: false)
-        #expect(c.sum.asked == 4 && c.sum.answered == 3 && c.sum.inTime == 2)
+        #expect(c.sum.asked == 4)
+        #expect(c.sum.answered == 3)
+        #expect(c.sum.inTime == 2)
         #expect(c.sum.rate == 0.5 && abs(c.sum.average! - 0.8 / 3) < 0.0001)
-        #expect(Tally().rate == nil && Tally().average == nil)
+        #expect(Tally().rate == nil)
+        #expect(Tally().average == nil)
     }
 
     /// 次のキー入力で不要になった依頼は数えない（速く入力するほど悪い値になるのを防ぐ）
@@ -45,7 +51,8 @@ import Testing
         }
         #expect(c.sum == Tally())
         c.answer(ids[19], 19 * 60 + 100)
-        #expect(c.sum.asked == 1 && c.sum.inTime == 1)
+        #expect(c.sum.asked == 1)
+        #expect(c.sum.inTime == 1)
     }
 
     /// 変換エンジンの応答が無いまま入力を続けた場合は、間に合わなかったとみなす
@@ -57,7 +64,8 @@ import Testing
         let id = c.ask(2000)
         c.answer(id, 2020)
         for i in 0..<5 { c.answer(c.ask(2100 + i * 100), 2120 + i * 100) }
-        #expect(c.sum.asked == 24 && c.sum.inTime == 6, "\(c.sum)")
+        #expect(c.sum.asked == 24, "\(c.sum)")
+        #expect(c.sum.inTime == 6, "\(c.sum)")
     }
 
     /// 同じキー入力で送る2種類の依頼は、互いを不要にしない
@@ -67,18 +75,27 @@ import Testing
         let b = c.ask(0, .keys)
         c.answer(a, 30)
         c.answer(b, 40, .keys)
-        #expect(c.sum.asked == 2 && c.sum.inTime == 2)
+        #expect(c.sum.asked == 2)
+        #expect(c.sum.inTime == 2)
     }
 
     @Test func showsNumbers() {
         let empty = Tally()
-        #expect(empty.averageText == nil && empty.rateText == nil && empty.stopsText == nil && !empty.isLow)
+        #expect(empty.averageText == nil)
+        #expect(empty.rateText == nil)
+        #expect(empty.stopsText == nil)
+        #expect(!empty.isLow)
         let good = Tally(asked: 1000, answered: 1000, inTime: 1000, seconds: 18.4)
-        #expect(good.averageText == "18ミリ秒" && good.rateText == "100%" && good.stopsText == "0回" && !good.isLow)
+        #expect(good.averageText == "18ミリ秒")
+        #expect(good.rateText == "100%")
+        #expect(good.stopsText == "0回")
+        #expect(!good.isLow)
         // 1回でも遅れたら、四捨五入で 100% にしない
         #expect(Tally(asked: 100_000, answered: 100_000, inTime: 99_999).rateText == "99.9%")
         let bad = Tally(asked: 1000, answered: 980, inTime: 974, seconds: 45, stops: 1)
-        #expect(bad.rateText == "97.4%" && bad.stopsText == "1回" && bad.isLow)
+        #expect(bad.rateText == "97.4%")
+        #expect(bad.stopsText == "1回")
+        #expect(bad.isLow)
     }
 
     /// 8日より古い時間別の記録は削除するが、全体の合計には残す
@@ -91,27 +108,28 @@ import Testing
         }
         book.add(Tally(stops: 1), .medium, at: now)
         func asked(_ hours: Int?) -> Int { book.sum(.nano, hours: hours, now: now).asked }
-        #expect(asked(24) == 3 && asked(7 * 24) == 6 && asked(nil) == 8)
+        #expect(asked(24) == 3)
+        #expect(asked(7 * 24) == 6)
+        #expect(asked(nil) == 8)
         #expect(book.sum(.medium, hours: 24, now: now) == Tally(stops: 1))
         book.prune(now: now)
-        #expect(asked(7 * 24) == 6 && asked(nil) == 8 && book.text.split(separator: "\n").count == 7 + 1 + 2)
+        #expect(asked(7 * 24) == 6)
+        #expect(asked(nil) == 8)
+        #expect(book.text.split(separator: "\n").count == 7 + 1 + 2)
         // 時計が戻った場合、未来の時刻の記録は直近の集計に含めない
         book.add(one, .nano, at: now.addingTimeInterval(9 * 3600))
         #expect(asked(24) == 3)
-        #expect(TallyBook(book.text) == book && TallyBook("壊れた\t行\nall\tnano\t1\n").isEmpty)
+        #expect(TallyBook(book.text) == book)
+        #expect(TallyBook("壊れた\t行\nall\tnano\t1\n").isEmpty)
     }
 
     /// 終了前に保存して次の起動後に加算し、ファイルは一定の大きさに収める
     @Test func savesAndAdds() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "mitsukey-test-\(UUID().uuidString)")
+        let folder = temp.url
         let file = folder.appending(path: TallyLog.name)
         let first = TallyLog(folder)
-        let clock = ContinuousClock()
-        let took = clock.measure {
-            for _ in 0..<1000 { first.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }
-        }
-        #expect(took < .milliseconds(20), "\(took)")
-        // 入力中は書き込まない
+        for _ in 0..<1000 { first.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }
+        // 入力中は書き込まない（かかる時間は Performance で確かめる）
         #expect(!FileManager.default.fileExists(atPath: file.path))
         first.flush()
         let second = TallyLog(folder)

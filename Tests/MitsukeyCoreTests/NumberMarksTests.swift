@@ -18,10 +18,10 @@ import Testing
             ]
             r.type(typed)
             r.pause()
-            #expect(r.s.preedit.text == typed)
+            #expect(r.s.preedit.text == typed, "\(typed)")
             r.eisu()
-            #expect(r.inserted.joined() == typed)
-            #expect(r.learned.last?.map(\.reading).joined() == typed)
+            #expect(r.inserted.joined() == typed, "\(typed)")
+            #expect(r.learned.last?.map(\.reading).joined() == typed, "\(typed)")
         }
     }
 
