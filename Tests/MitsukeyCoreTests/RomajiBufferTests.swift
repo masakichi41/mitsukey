@@ -3,7 +3,7 @@ import Testing
 @testable import MitsukeyCore
 
 @Suite struct RomajiBufferTests {
-    /// 「ん」の直後の nyi（にぃ）は、n を省いた yi がローマ字に無いため「んな」型の読み分けの対象にしない
+    /// nyi（にぃ）から n を除いた yi はローマ字に無いため、「ん」の直後でも読み分けない
     @Test func shortenedNSkipsKeysWithoutAReading() {
         var b = RomajiBuffer()
         "honk".forEach { b.insert($0) }
@@ -14,7 +14,8 @@ import Testing
         #expect(b.otherKeys.isEmpty)
     }
 
-    @Test func typingThroughSessionDoesNotCrash() {
+    /// 読み分けは変換の依頼時に調べる（honk ⌫ nyi で異常終了していた）
+    @Test func typingNyiAfterNDoesNotCrash() {
         var r = Rig()
         r.type("honk")
         r.key(.backspace)
