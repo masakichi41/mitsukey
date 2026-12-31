@@ -18,9 +18,8 @@ extension Session {
 
     var runText: String {
         if showsMixed, let m = mixedShown {
-            var rest = RomajiBuffer()
-            rest.fullWidthDigits = options.fullWidthDigits
-            buffer.typed.dropFirst(m.keys.count).forEach { rest.insert($0) }
+            let rest = RomajiBuffer(
+                typing: buffer.typed.dropFirst(m.keys.count), fullWidthDigits: options.fullWidthDigits)
             return m.words.map(\.surface).joined() + rest.kana + rest.pending
         }
         guard buffer.isCursorAtEnd else {

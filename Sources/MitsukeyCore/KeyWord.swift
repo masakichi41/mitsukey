@@ -84,8 +84,7 @@ public struct KeyWord: Sendable, Equatable, Codable {
     }
 
     var kana: String {
-        var b = RomajiBuffer()
-        keys.forEach { b.insert($0) }
+        var b = RomajiBuffer(typing: keys, fullWidthDigits: false)
         b.flush()
         return b.kana
     }

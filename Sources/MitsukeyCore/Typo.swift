@@ -46,15 +46,13 @@ public enum Typo {
     }()
 
     public static func reading(of typed: String) -> String {
-        var b = RomajiBuffer()
-        typed.forEach { b.insert($0) }
+        let b = RomajiBuffer(typing: typed, fullWidthDigits: false)
         return b.kana + (b.pending == "n" ? "ん" : b.pending)
     }
 
     /// 英字が残る直し方は含まない
     public static func fixes(of typed: String) -> [Fix] {
-        var whole = RomajiBuffer()
-        typed.forEach { whole.insert($0) }
+        let whole = RomajiBuffer(typing: typed, fullWidthDigits: false)
         guard !whole.isLatin else { return [] }
         let keys = Array(typed)
         let original = Array(reading(of: typed))
