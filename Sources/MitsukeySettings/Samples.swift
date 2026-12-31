@@ -1,8 +1,8 @@
+import MitsukeyLink
 import SwiftUI
 
 // 設定画面に表示する見本で、寸法と色は実際の表示に合わせる
 
-/// 寸法は CandidatePanel.Metric と揃える
 struct CandidateSample: View {
     struct Item: Identifiable, Equatable {
         var text: String
@@ -15,11 +15,11 @@ struct CandidateSample: View {
     var hasBook = false
     var isOn = true
     @Environment(\.colorSchemeContrast) private var contrast
-    private static let row: CGFloat = 28, font = NSFont.systemFont(ofSize: 16)
+    private static let row = CandidateMetric.row, font = NSFont.systemFont(ofSize: CandidateMetric.fontSize)
 
     private var width: CGFloat {
         let widest = rows.map { ($0.text as NSString).size(withAttributes: [.font: Self.font]).width }.max() ?? 0
-        return rows.allSatisfy { $0.text.count <= 2 } ? 89 : ceil(max(134, widest + (widest > 150 ? 46 : 76)))
+        return ceil(CandidateMetric.compactWidth(isShort: rows.allSatisfy { $0.text.count <= 2 }, widest: widest))
     }
 
     var body: some View {
@@ -45,8 +45,10 @@ struct CandidateSample: View {
             }
         }
         .frame(width: width)
-        .glassEffect(.regular, in: .rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Rim(opacity: 0.12), lineWidth: 0.5) }
+        .glassEffect(.regular, in: .rect(cornerRadius: CandidateMetric.radius))
+        .overlay {
+            RoundedRectangle(cornerRadius: CandidateMetric.radius).strokeBorder(Rim(opacity: 0.12), lineWidth: 0.5)
+        }
         .shadow(color: .black.opacity(0.18), radius: 9, y: 4)
         .opacity(isOn ? 1 : 0.5)
         .accessibilityHidden(true)
@@ -81,7 +83,8 @@ struct NoteSample: View {
     }
 }
 
-/// 文節を区別して表示しないターミナルの見本で、選択中の文節の色は ClauseMarker に合わせる
+/// 文節を区別して表示しないターミナルの見本
+/// 選択中の文節の背景は、ClauseMarker（不透明度 0.22）より濃い 0.4 で描いている
 struct TerminalSample: View {
     let isMarked: Bool
     private static let ink = Color(white: 0.92)

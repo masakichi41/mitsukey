@@ -32,8 +32,7 @@ struct EnginePane: View {
                 }
                 .buttonStyle(.plain).accessibilityValue(isOpen ? "開いています" : "閉じています")
             }
-            .background(BoxFill(), in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Rim(), lineWidth: 0.5) }
+            .boxed()
             .settles(isOpen)
             .onChange(of: health) { if health != .fine { isOpen = true } }
             if EngineKind.hasMedium {

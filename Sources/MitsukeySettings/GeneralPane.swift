@@ -70,8 +70,7 @@ private struct SourceRow: View {
 
 private struct DictionaryRow: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.usesDictionary.key, store: IME.store) private var isOn = Switch.usesDictionary.initial(
-        in: IME.store)
+    @AppStorage(Switch.usesDictionary) private var isOn
     @AppStorage(DictionaryStatus.key, store: IME.store) private var status: DictionaryStatus?
 
     var body: some View {
@@ -108,8 +107,7 @@ private struct StatusMark: View {
 
 private struct VersionBox: View {
     @AppStorage(UpdateStatus.key, store: IME.store) private var saved: UpdateStatus?
-    @AppStorage(Switch.checksForUpdates.key, store: IME.store) private var checks = Switch.checksForUpdates.initial(
-        in: IME.store)
+    @AppStorage(Switch.checksForUpdates) private var checks
 
     var body: some View {
         let status = saved?.seen(from: IME.version)
