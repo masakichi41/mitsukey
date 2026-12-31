@@ -104,16 +104,21 @@ fn give(v: Value) -> *mut c_char {
     CString::new(v.to_string()).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
 }
 
-/// Rust の panic を Swift 側に伝播させない
+/// Rust の panic を Swift 側に伝播させない（extern "C" の外まで届くと、変換エンジンのプロセスごと異常終了する）
+/// panic したら failed を返す
+fn caught<T>(failed: T, f: impl FnOnce() -> T) -> T {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or(failed)
+}
+
+/// 結果を JSON の文字列で返す（失敗と panic は NULL）
 fn guarded(f: impl FnOnce() -> Result<Value, String>) -> *mut c_char {
-    match catch_unwind(AssertUnwindSafe(f)) {
-        Ok(Ok(v)) => give(v),
-        Ok(Err(e)) => {
+    caught(std::ptr::null_mut(), || match f() {
+        Ok(v) => give(v),
+        Err(e) => {
             eprintln!("mitsukey-engine: {e}");
             std::ptr::null_mut()
         }
-        Err(_) => std::ptr::null_mut(),
-    }
+    })
 }
 
 /// threads は 0 なら自動
@@ -175,14 +180,14 @@ pub unsafe extern "C" fn mitsukey_engine_open(model_dir: *const c_char, gpu: boo
 #[no_mangle]
 pub unsafe extern "C" fn mitsukey_engine_close(rt: *mut Engine) {
     if !rt.is_null() {
-        drop(Box::from_raw(rt));
+        caught((), || drop(Box::from_raw(rt)));
     }
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn mitsukey_engine_free_string(p: *mut c_char) {
     if !p.is_null() {
-        drop(CString::from_raw(p));
+        caught((), || drop(CString::from_raw(p)));
     }
 }
 
@@ -849,18 +854,19 @@ pub unsafe extern "C" fn mitsukey_engine_load_learning(rt: *mut Engine, dir: *co
     if !path.exists() {
         return;
     }
-    match History::load(&path) {
-        Ok(mut h) => {
-            GLOSSES.iter().for_each(|(r, s)| {
-                h.forget(r, s);
-            });
-            *rt.learned() = Learned::new(&h, &std::fs::read_to_string(&path).unwrap_or_default());
-            rt.engine.set_history(h)
-        }
-        Err(e) => {
-            eprintln!("mitsukey-engine: 学習を読めません {}: {e}", path.display());
-            let _ = std::fs::rename(&path, path.with_extension("broken"));
-        }
+    // panic も読めなかったものとして扱う（ファイルを残すと、起動のたびに同じ場所で止まる）
+    let loaded = caught(Err("読み込み中に異常終了しました".to_string()), || {
+        let mut h = History::load(&path).map_err(|e| e.to_string())?;
+        GLOSSES.iter().for_each(|(r, s)| {
+            h.forget(r, s);
+        });
+        *rt.learned() = Learned::new(&h, &std::fs::read_to_string(&path).unwrap_or_default());
+        rt.engine.set_history(h);
+        Ok(())
+    });
+    if let Err(e) = loaded {
+        eprintln!("mitsukey-engine: 学習を読めません {}: {e}", path.display());
+        let _ = std::fs::rename(&path, path.with_extension("broken"));
     }
 }
 
@@ -871,22 +877,24 @@ pub unsafe extern "C" fn mitsukey_engine_save_learning(rt: *mut Engine, dir: *co
     }
     // 書き込み中にクラッシュしても元の内容が残るよう、別名で書いてから置き換える
     let (rt, path) = (&*rt, Path::new(text(dir)).join("history.tsv"));
-    let temporary = path.with_extension("new");
-    // 入力した語を含むため、作成時から 0600 にする（残っていた書きかけのファイルも権限を直す）
-    let only_me = std::fs::Permissions::from_mode(0o600);
-    let file = rt.learned().file(rt.engine.history());
-    let r = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&temporary)
-        .and_then(|mut f| f.set_permissions(only_me).and_then(|_| f.write_all(file.as_bytes())))
-        .and_then(|_| std::fs::rename(&temporary, &path));
-    if let Err(e) = &r {
-        eprintln!("mitsukey-engine: 学習を保存できません {e}");
-    }
-    r.is_ok()
+    caught(false, || {
+        let temporary = path.with_extension("new");
+        // 入力した語を含むため、作成時から 0600 にする（残っていた書きかけのファイルも権限を直す）
+        let only_me = std::fs::Permissions::from_mode(0o600);
+        let file = rt.learned().file(rt.engine.history());
+        let r = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&temporary)
+            .and_then(|mut f| f.set_permissions(only_me).and_then(|_| f.write_all(file.as_bytes())))
+            .and_then(|_| std::fs::rename(&temporary, &path));
+        if let Err(e) = &r {
+            eprintln!("mitsukey-engine: 学習を保存できません {e}");
+        }
+        r.is_ok()
+    })
 }
 
 #[no_mangle]
@@ -895,10 +903,12 @@ pub unsafe extern "C" fn mitsukey_engine_clear_learning(rt: *mut Engine) {
         return;
     }
     let rt = &mut *rt;
-    rt.engine.history_mut().clear();
-    let parked = rt.learned().parked.take().map(|_| String::new());
-    *rt.learned() = Learned::default();
-    rt.learned().parked = parked;
+    caught((), || {
+        rt.engine.history_mut().clear();
+        let parked = rt.learned().parked.take().map(|_| String::new());
+        *rt.learned() = Learned::default();
+        rt.learned().parked = parked;
+    })
 }
 
 /// 戻り値は mitsukey_engine_restore で元に戻せる行（学習していなければ空）
@@ -912,9 +922,11 @@ pub unsafe extern "C" fn mitsukey_engine_forget(
         return std::ptr::null_mut();
     }
     let (rt, reading, surface) = (&mut *rt, text(reading), text(surface));
-    rt.engine.history_mut().forget(reading, surface);
-    let rows = rt.learned().take(reading, surface);
-    CString::new(rows).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
+    caught(std::ptr::null_mut(), || {
+        rt.engine.history_mut().forget(reading, surface);
+        let rows = rt.learned().take(reading, surface);
+        CString::new(rows).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
+    })
 }
 
 #[no_mangle]
@@ -922,13 +934,13 @@ pub unsafe extern "C" fn mitsukey_engine_restore(rt: *mut Engine, rows: *const c
     if rt.is_null() {
         return false;
     }
-    (*rt).put_back(text(rows))
+    caught(false, || (*rt).put_back(text(rows)))
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn mitsukey_engine_show_emoji(rt: *mut Engine, on: bool) {
     if !rt.is_null() {
-        (*rt).shows_emoji = on;
+        caught((), || (*rt).shows_emoji = on);
     }
 }
 
@@ -938,7 +950,7 @@ pub unsafe extern "C" fn mitsukey_engine_set_words(rt: *mut Engine, words: *cons
     if rt.is_null() {
         return false;
     }
-    serde_json::from_str(text(words)).is_ok_and(|words| (*rt).register(words, uses))
+    caught(false, || serde_json::from_str(text(words)).is_ok_and(|words| (*rt).register(words, uses)))
 }
 
 #[cfg(test)]
@@ -946,6 +958,13 @@ mod tests {
     use super::*;
 
     mod real;
+
+    #[test]
+    fn 途中で止まっても外には出さず_失敗の値を返す() {
+        assert_eq!((caught(0, || 1), caught(0, || panic!("テスト用の panic"))), (1, 0));
+        assert!(guarded(|| panic!("テスト用の panic")).is_null());
+        assert!(guarded(|| Err("テスト用の失敗".into())).is_null());
+    }
 
     fn english(words: &[(&str, &str)]) -> Vec<String> {
         let (mut at, mut out): (usize, Words) = (0, vec![]);
