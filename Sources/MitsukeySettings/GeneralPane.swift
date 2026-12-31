@@ -19,7 +19,7 @@ struct GeneralPane: View {
             }
             VersionBox()
             HStack {
-                Button("ライセンス") { model.attempt { try await Host.openNotices() } }.buttonStyle(.link)
+                Button("ライセンス") { model.attempt { try await IME.openNotices() } }.buttonStyle(.link)
                 Spacer()
                 Button("アンインストール…", role: .destructive) { uninstall() }
             }
@@ -29,8 +29,8 @@ struct GeneralPane: View {
 
     private func uninstall() {
         Task {
-            guard let deletesLearning = await Ask.uninstall(isFromBrew: Host.isFromBrew) else { return }
-            do { try await Host.uninstall(deletesLearning: deletesLearning) } catch {
+            guard let deletesLearning = await Confirm.uninstall(isFromBrew: IME.isFromBrew) else { return }
+            do { try await IME.uninstall(deletesLearning: deletesLearning) } catch {
                 model.failure = error.localizedDescription
             }
         }
@@ -62,7 +62,7 @@ private struct SourceRow: View {
             Row(title: "入力ソースに追加", note: "許可されませんでした") {
                 Button("再試行") { model.add() }.buttonStyle(.borderedProminent)
             }
-        case .fresh: Row(title: "入力ソース", note: Host.switchHint) { StatusMark(kind: .good, text: "追加済み") }
+        case .fresh: Row(title: "入力ソース", note: IME.switchHint) { StatusMark(kind: .good, text: "追加済み") }
         case .added: Row(title: "入力ソース") { StatusMark(kind: .good, text: "追加済み") }
         }
     }
@@ -70,9 +70,8 @@ private struct SourceRow: View {
 
 private struct DictionaryRow: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.usesDictionary.key, store: Host.store) private var isOn = Switch.usesDictionary.initial(
-        in: Host.store)
-    @AppStorage(DictionaryStatus.key, store: Host.store) private var status: DictionaryStatus?
+    @AppStorage(Switch.usesDictionary) private var isOn
+    @AppStorage(DictionaryStatus.key, store: IME.store) private var status: DictionaryStatus?
 
     var body: some View {
         Row(title: "ユーザ辞書") {
@@ -107,17 +106,16 @@ private struct StatusMark: View {
 }
 
 private struct VersionBox: View {
-    @AppStorage(UpdateStatus.key, store: Host.store) private var saved: UpdateStatus?
-    @AppStorage(Switch.checksForUpdates.key, store: Host.store) private var checks = Switch.checksForUpdates.initial(
-        in: Host.store)
+    @AppStorage(UpdateStatus.key, store: IME.store) private var saved: UpdateStatus?
+    @AppStorage(Switch.checksForUpdates) private var checks
 
     var body: some View {
-        let status = saved?.seen(from: Host.version)
+        let status = saved?.seen(from: IME.version)
         Box {
-            Row(title: "バージョン \(Host.version)", note: Host.canUpdate ? note(status) : "") {
-                if Host.canUpdate { actions(status) }
+            Row(title: "バージョン \(IME.version)", note: IME.canUpdate ? note(status) : "") {
+                if IME.canUpdate { actions(status) }
             }
-            if Host.canUpdate {
+            if IME.canUpdate {
                 Row(title: Switch.checksForUpdates.title) {
                     Toggle(Switch.checksForUpdates.title, isOn: $checks).toggleStyle(.switch).controlSize(.small)
                         .labelsHidden()
@@ -143,8 +141,8 @@ private struct VersionBox: View {
             switch s?.state {
             case .ready: ProgressView().controlSize(.small)
             case .available:
-                Button("アップデート…") { Updates.run(.check, in: Host.url) }.buttonStyle(.borderedProminent)
-            default: Button("今すぐ確認") { Updates.run(.check, in: Host.url) }
+                Button("アップデート…") { Updates.run(.check, in: IME.url) }.buttonStyle(.borderedProminent)
+            default: Button("今すぐ確認") { Updates.run(.check, in: IME.url) }
             }
         }
     }

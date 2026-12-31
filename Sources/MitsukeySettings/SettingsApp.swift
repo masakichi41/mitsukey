@@ -8,7 +8,7 @@ import SwiftUI
     @State private var model = SettingsModel()
 
     var body: some Scene {
-        Window(Bundle.main.localizedInfoDictionary?["CFBundleName"] as? String ?? Host.name, id: "settings") {
+        Window(Bundle.main.localizedInfoDictionary?["CFBundleName"] as? String ?? IME.name, id: "settings") {
             SettingsView().environment(model)
         }
         .windowStyle(.hiddenTitleBar)
@@ -21,23 +21,9 @@ import SwiftUI
 }
 
 final class Renewer: NSObject, NSApplicationDelegate {
-    func applicationDidBecomeActive(_ notification: Notification) { Host.renewIfReplaced() }
+    func applicationDidBecomeActive(_ notification: Notification) { IME.renewIfReplaced() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        Host.renewIfReplaced()
+        IME.renewIfReplaced()
         return true
-    }
-}
-
-struct PaneContent: View {
-    let pane: Pane, health: Health
-
-    var body: some View {
-        switch pane {
-        case .input: InputPane()
-        case .keys: KeysPane()
-        case .engine: EnginePane(health: health)
-        case .general: GeneralPane()
-        case .dictionary: DictionaryPane()
-        }
     }
 }

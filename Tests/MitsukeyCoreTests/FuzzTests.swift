@@ -1,200 +1,13 @@
 import Foundation
+import MitsukeyTestSupport
 import Testing
 
 @testable import MitsukeyCore
 
-/// 乱数テスト用の変換エンジン（入力した文字と比べられるよう、かなに戻せる偽の漢字を返す）
-private struct FakeEngine {
-    var s = Session()
-    var text = "", timers: [(MitsukeyCore.Timer, Int)] = [], pending: [Effect] = []
-    /// true の間は依頼を pending にため、answer で返す
-    var isSlow = false
-    /// キー入力の一部を英単語として返す
-    var findsEnglish = false
-    /// 停止時に、訂正の候補を無作為に返す
-    var findsTypos = false
-    var learned: [Learned] = []
-    /// 読みに含まれていれば使う登録語
-    var own: Word?
-    var asks: [Effect] = []
-    /// 不確かな箇所を無くし、サジェストウィンドウに予測だけを出す
-    var isSure = false
-    var offered: [(reading: String, fixed: String)] = []
-
-    /// 漢字の見込みで、指定すると表示の判定を有効にする
-    var probability: Double?
-
-    init(probability p: Double? = nil) {
-        probability = p
-        if let p { s.use(.always(p)) } else { s.judge.showsAll = true }
-    }
-
-    private static let lumps = ["という", "について", "ではない", "による"]
-
-    static func words(_ reading: String) -> [Word] {
-        let r = Array(reading)
-        var out: [Word] = []
-        var i = 0
-        while i < r.count {
-            // 変換エンジンは「という」などを1語で返すが、文節はその途中で区切られる
-            if let w = lumps.first(where: { String(r[i...]).hasPrefix($0) }) {
-                out.append(Word(w, w))
-                i += w.count
-                continue
-            }
-            guard i + 3 <= r.count, r[i].isHiragana, r[i + 1].isHiragana else {
-                out.append(Word(String(r[i...]), String(r[i...])))
-                break
-            }
-            let kanji = r[i...(i + 1)].map {
-                Character(Unicode.Scalar($0.unicodeScalars.first!.value - 0x3041 + 0x4E00)!)
-            }
-            out.append(Word(String(kanji), String(r[i...(i + 1)])))
-            out.append(Word(String(r[i + 2]), String(r[i + 2])))
-            i += 3
-        }
-        return out
-    }
-
-    func words(_ reading: String) -> [Word] {
-        guard let own, let r = reading.range(of: own.reading) else { return Self.words(reading) }
-        return Self.words(String(reading[..<r.lowerBound])) + [own] + words(String(reading[r.upperBound...]))
-    }
-
-    static func kana(_ s: String) -> String {
-        String(
-            String.UnicodeScalarView(
-                s.unicodeScalars.filter { $0 != "\u{3000}" && $0 != " " }.map {
-                    (0x4E00..<0x4E60).contains($0.value) ? Unicode.Scalar($0.value - 0x4E00 + 0x3041)! : $0
-                })
-        ).typedBack
-    }
-
-    static func keyWords(_ keys: String) -> [KeyWord] {
-        var words: [KeyWord] = []
-        var rest = Substring(keys)
-        var i = 0
-        while !rest.isEmpty {
-            let n = min(rest.count, [2, 5, 3, 7, 1, 4][(i + keys.count) % 6])
-            let piece = String(rest.prefix(n))
-            rest = rest.dropFirst(n)
-            i += 1
-            let isWord = n >= 4 && piece.allSatisfy(\.isLetter)
-            words.append(KeyWord(isWord ? piece.capitalized : KeyWord("", keys: piece).kana, keys: piece))
-        }
-        return words
-    }
-
-    mutating func run(_ effects: [Effect]) {
-        for e in effects {
-            switch e {
-            case .insert(let t): text += t
-            case .takeBack(let t):
-                #expect(text.hasSuffix(t))
-                text.removeLast(min(t.count, text.count))
-            case .learn(let w): learned += w
-            case .timer(let t, let token): timers.append((t, token))
-            default:
-                asks.append(e)
-                if isSlow { pending.append(e) } else { reply(e) }
-            }
-        }
-    }
-
-    mutating func reply(_ e: Effect) {
-        switch e {
-        case .convert(let r, let left, _, _):
-            let stats = probability.map { _ in
-                ReadingStats(
-                    next: .init(repeating: .init(end: 0, particle: 0, entropy: 0, best: 0), count: r.count),
-                    logp: .init(repeating: 0, count: r.count))
-            }
-            // 2番目以降の候補とヒントは、どれか1語か全体をカタカナにし、変更箇所を散らす
-            let best = words(r)
-            let n = r.count
-            func changed(_ i: Int) -> [Word] {
-                var w = best
-                w[i % w.count].surface = w[i % w.count].reading.katakana
-                return w
-            }
-            let gap = isSure ? 9 : Double(n % 5)
-            let others = [
-                Candidate(words: changed(n), score: -gap), Candidate(words: [Word(r.katakana, r)], score: -gap - 1),
-            ]
-            let hints =
-                n % 4 == 0
-                ? [
-                    Candidate(
-                        words: changed(n / 2), score: 0,
-                        kind: [.registered, .english, .spelling, .marks, .symbol][n / 4 % 5])
-                ] : []
-            run(
-                s.converted(
-                    Conversion(
-                        reading: r, candidates: [Candidate(words: best, score: 0)] + others, hints: hints, stats: stats),
-                    left: left))
-        case .list(let r, let left): run(s.listed([Choice(words(r)), Choice(r.katakana, r)], reading: r, left: left))
-        case .convertKeys(let k, let left, _):
-            run(s.convertedKeys(findsEnglish ? Self.keyWords(k) : [], keys: k, left: left))
-        case .correct(let k, let left):
-            let all = findsTypos ? Typo.fixes(of: k) : []
-            guard !all.isEmpty else { break }
-            var f = all[Int(k.unicodeScalars.reduce(UInt32(k.count)) { $0 &* 31 &+ $1.value } % UInt32(all.count))]
-            f.words = Self.words(f.reading)
-            offered.append((Typo.reading(of: k), f.reading))
-            run(s.corrected(f, keys: k, left: left))
-        case .predict(let q): run(s.predicted(q.past, for: q))
-        default: break
-        }
-    }
-
-    /// 順番を入れ替えて答える（5回に1回は応答しない）
-    mutating func answer(_ random: (Int) -> Int) {
-        while !pending.isEmpty {
-            let e = pending.remove(at: random(pending.count))
-            if random(5) == 0 { s.unanswered(e) } else { reply(e) }
-        }
-    }
-
-    /// 予測が当たるよう、入力した文のさまざまな末尾から始まる文を記録する
-    mutating func remember(_ typed: String, then next: String) {
-        s.phrases = Phrases()
-        for n in 4...12 where n <= typed.count {
-            s.phrases.add(Self.words(typed.suffix(n) + next).map { Learned($0.surface, $0.reading, isChosen: false) })
-        }
-    }
-
-    /// 選択中の予測のうち、まだ入力していない読み（区切り直しの待機中は選択が外れている）
-    var ahead: String {
-        s.isWaiting
-            ? ""
-            : s.segments.compactMap { g in
-                g.typedReading.map { g.words.reading.hasPrefix($0) ? String(g.words.reading.dropFirst($0.count)) : "" }
-            }.joined()
-    }
-
-    mutating func key(_ k: Key) { run(s.handle(k).effects) }
-    mutating func type(_ t: String) { t.forEach { key(.char($0)) } }
-    mutating func fire(_ kind: MitsukeyCore.Timer) {
-        // pause は lull の後に発火する
-        if kind == .pause, timers.last(where: { $0.0 != .wait })?.0 == .lull { fire(.lull) }
-        if let t = timers.last(where: { $0.0 == kind }) { run(s.fired(kind, token: t.1)) }
-    }
-    mutating func eisu() {
-        run(s.prepareToCommit().effects)
-        run(s.commitAll())
-    }
-}
-
-private struct Dice {
-    var seed: UInt64
-    mutating func roll(_ n: Int) -> Int {
-        seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return Int(seed >> 33) % n
-    }
-}
-
-@Suite struct Fuzz {
+/// 乱数で作った操作でも、入力した文字が失われず、表示と確定が食い違わないこと
+///
+/// 回数と乱数列の変え方は FuzzPlan を参照
+@Suite(.timeLimit(.minutes(10))) struct Fuzz {
     /// 句読点の種類を変えても、句読点の文字以外は表示、確定、学習、依頼が同じになること
     @Test(arguments: Punctuation.allCases.dropFirst()) func marksChangeNothingElse(_ kind: Punctuation) {
         let keys: [Key] = [
@@ -202,10 +15,9 @@ private struct Dice {
             .script(.katakana), .script(.hiragana),
         ]
         let letters = Array("aiueokstnhmyrwg,,..,1")
-        var dice = Dice(seed: 500 + UInt64(kind.rawValue))
         var seen = 0
         var own = 0
-        for round in 0..<200 {
+        FuzzPlan.run(seed: 500 + UInt64(kind.rawValue), rounds: 200) { round, dice, at in
             var a = FakeEngine()
             var b = FakeEngine()
             var trace: [String] = []
@@ -269,12 +81,13 @@ private struct Dice {
                 }
                 let (x, y) = (state(a, want), state(b) { $0 })
                 if x != y {
-                    Issue.record("\(kind) \(trace.joined(separator: " "))\n\(zip(x, y).filter { $0 != $1 })")
-                    return
+                    Issue.record("\(at)\n\(kind) \(trace.joined(separator: " "))\n\(zip(x, y).filter { $0 != $1 })")
+                    return false
                 }
             }
+            return true
         }
-        #expect(seen > 500 && own > 300, "\(seen) \(own)")
+        if FuzzPlan.isRegression { #expect(seen > 500 && own > 300, "\(seen) \(own)") }
     }
 
     /// 自動確定、予測、区切りの変更、再変換などを混ぜても、文字の欠落や入れ替わりが無いこと
@@ -286,9 +99,8 @@ private struct Dice {
             .space, .space, .shiftSpace, .enter, .tab, .left, .left, .right, .up, .down, .shiftLeft, .shiftRight, .home,
             .end, .pageDown, .script(.katakana), .script(.hiragana),
         ]
-        var dice = Dice(seed: 2026 + UInt64(part))
         var accepted = 0
-        for round in 0..<250 {
+        FuzzPlan.run(seed: 2026 + UInt64(part), rounds: 250) { round, dice, at in
             var r = FakeEngine()
             var typed = RomajiBuffer()
             var trace: [String] = []
@@ -306,7 +118,7 @@ private struct Dice {
                 let now = FakeEngine.kana(r.text + r.s.preedit.text)
                 let want = typed.kana + typed.pending + r.ahead
                 if now != want {
-                    Issue.record("打った字 \(want)\nいまの字 \(now)\n操作 \(trace.suffix(30).joined(separator: " "))")
+                    Issue.record("\(at)\n打った字 \(want)\nいまの字 \(now)\n操作 \(trace.joined(separator: " "))")
                 }
                 return now == want
             }
@@ -379,15 +191,16 @@ private struct Dice {
                     accept()
                 }
                 // 待機中のキー入力は表示に反映されないため、待機が終わってから比べる
-                if !r.s.isWaiting, !check() { return }
+                if !r.s.isWaiting, !check() { return false }
             }
             ahead = r.ahead
             if ahead.isEmpty { finish() } else { typed.append(RomajiBuffer(spelling: ahead)) }
             r.eisu()
-            if !check() { return }
+            if !check() { return false }
+            return true
         }
         // 不確かな候補の表示中や、応答が遅れた場合は予測を出さないため、回数は少ない
-        #expect(accepted > 20)
+        if FuzzPlan.isRegression { #expect(accepted > 20) }
     }
 
     /// 訂正の候補を選んだ後の操作でも、文字の欠落や入れ替わりが無いこと
@@ -399,9 +212,8 @@ private struct Dice {
             .space, .space, .shiftSpace, .enter, .tab, .left, .left, .right, .up, .down, .shiftLeft, .shiftRight, .home,
             .end, .pageDown, .script(.katakana), .script(.hiragana),
         ]
-        var dice = Dice(seed: 1225 + UInt64(part))
         var taken = 0
-        for round in 0..<250 {
+        FuzzPlan.run(seed: 1225 + UInt64(part), rounds: 250) { round, dice, at in
             var r = FakeEngine()
             // ありうる入力内容の一覧（訂正の候補が届くたびに、選んだ場合の内容を加える）
             var typed = [RomajiBuffer()]
@@ -420,7 +232,7 @@ private struct Dice {
                 let same = typed.filter { ($0.kana + $0.pending).hiragana == now }
                 if same.isEmpty {
                     Issue.record(
-                        "打った字 \(typed.map { $0.kana + $0.pending })\nいまの字 \(now)\n操作 \(trace.suffix(30).joined(separator: " "))"
+                        "\(at)\n打った字 \(typed.map { $0.kana + $0.pending })\nいまの字 \(now)\n操作 \(trace.suffix(30).joined(separator: " "))"
                     )
                 }
                 // 候補が閉じていれば、選び直しで別の内容に変わることは無い
@@ -475,35 +287,33 @@ private struct Dice {
                 }
                 seen = r.offered.count
                 // 待機中のキー入力は表示に反映されないため、待機が終わってから比べる
-                if !r.s.isWaiting, !check() { return }
+                if !r.s.isWaiting, !check() { return false }
             }
             finish()
             r.eisu()
-            if !check() { return }
+            if !check() { return false }
+            return true
         }
         // 訂正の候補を選ぶ場面を、実際に通ったことを確かめる
-        #expect(taken > 15)
+        if FuzzPlan.isRegression { #expect(taken > 15) }
     }
 
     /// 停止後の表示が、そのまま英数キーで確定されること
-    /// scripts/check.sh（FAST）では、4つに分けて並列に実行する
-    #if FAST
-        static let restingParts = 4
-    #else
-        static let restingParts = 1
-    #endif
-    @Test(arguments: [0.9, 0.5, 0.1], 0..<restingParts) func restingDisplayIsWhatGetsCommitted(
+    ///
+    /// 4つに分けて並列に実行する
+    /// MITSUKEY_FUZZ_ROUNDS=4 にすると、最初の1つは、
+    /// 分ける前の乱数列（seed 4242 で 220 ラウンド）と同じになる
+    @Test(arguments: [0.9, 0.5, 0.1], 0..<4) func restingDisplayIsWhatGetsCommitted(
         _ probability: Double, _ part: Int
     ) {
         let syllables =
             "a i u e o ka ki ku shi sya tta kkyo nn n' ha wo ni mu ryo ga ji tu no de to toiu nituite dehanai".split(
                 separator: " "
             ).map(String.init)
-        var dice = Dice(seed: 4242 + UInt64(part))
         var checked = 0
         var predicted = 0
         var offered = 0
-        for round in 0..<(220 / Self.restingParts) {
+        FuzzPlan.run(seed: 4242 + UInt64(part), rounds: 55) { round, dice, at in
             var r = FakeEngine(probability: probability)
             var trace: [String] = []
             r.findsTypos = round % 2 == 0
@@ -533,8 +343,8 @@ private struct Dice {
                         c.eisu()
                         if String(c.text.dropFirst(r.text.count)) != chosen {
                             Issue.record(
-                                "選んだ後 \(chosen)\n英数で確定 \(c.text)\n操作 \(trace.suffix(20).joined(separator: " "))")
-                            return
+                                "\(at)\n選んだ後 \(chosen)\n英数で確定 \(c.text)\n操作 \(trace.suffix(20).joined(separator: " "))")
+                            return false
                         }
                     }
                     // 子音の途中で停止した場合は対象外
@@ -545,14 +355,19 @@ private struct Dice {
                     checked += 1
                     if committed != shown.text {
                         Issue.record(
-                            "止まった後 \(shown.text)\n英数で確定 \(committed)\n操作 \(trace.suffix(20).joined(separator: " "))")
-                        return
+                            "\(at)\n止まった後 \(shown.text)\n英数で確定 \(committed)\n操作 \(trace.suffix(20).joined(separator: " "))"
+                        )
+                        return false
                     }
                 }
             }
+            return true
         }
-        #expect(checked > 900 / Self.restingParts && predicted > 300 / Self.restingParts)
-        #expect(offered > 100 / Self.restingParts)
+        // 各場面を実際に通ったことを確かめる
+        guard FuzzPlan.isRegression else { return }
+        #expect(checked > 225)
+        #expect(predicted > 75)
+        #expect(offered > 25)
     }
 
     /// editsInPlace: 入力、削除、esc が入力位置に反映され、残りの文字が失われないこと
@@ -568,13 +383,12 @@ private struct Dice {
             .space, .space, .down, .up, .shiftSpace, .tab, .pageDown, .script(.katakana), .script(.hiragana), .whole,
             .whole, .whole,
         ]
-        var dice = Dice(seed: 1227 + UInt64(part))
         var inside = 0
         var undone = 0
         var returned = 0
         var opened = 0
         var closed = 0
-        for round in 0..<300 {
+        FuzzPlan.run(seed: 1227 + UInt64(part), rounds: 300) { round, dice, at in
             var r = FakeEngine()
             var now = Place()
             var entered: Place?
@@ -669,6 +483,12 @@ private struct Dice {
                 case 12 where isChoosing:
                     press([.shiftLeft, .shiftRight][dice.roll(2)])
                     press(.enter)
+                    // 文の途中でスペースから変換した場合は、確定せずに文末に戻る
+                    // 編集はここで終わり、以後の esc はこの時点までしか戻らない
+                    if !isChoosing, !r.s.isEditing {
+                        now = Place(left: now.text, right: "", done: now.done)
+                        origin = nil
+                    }
                     press(.left)
                     walk()
                 case 13,
@@ -693,8 +513,8 @@ private struct Dice {
                         guard text.hasSuffix(now.right), text.count < now.text.count || now.left.count == done.count,
                             now.left.hasPrefix(text.dropLast(now.right.count))
                         else {
-                            Issue.record("⌥deleteで \(now) が \(text)\n\(trace.suffix(30).joined(separator: " "))")
-                            return
+                            Issue.record("\(at)\n⌥deleteで \(now) が \(text)\n\(trace.joined(separator: " "))")
+                            return false
                         }
                         now.left = String(text.dropLast(now.right.count))
                     }
@@ -703,8 +523,8 @@ private struct Dice {
                     now = Place(left: now.text, right: "", done: now.done)
                     returned += 1
                     if isChoosing || r.s.isEmpty {
-                        Issue.record("returnで確定した\n\(trace.suffix(30).joined(separator: " "))")
-                        return
+                        Issue.record("\(at)\nreturnで確定した\n\(trace.joined(separator: " "))")
+                        return false
                     }
                 case 17 where wasInside || isChoosing:
                     // 選択前か、直す前の文に戻る（途中で確定した場合はかなに戻るだけなので除く）
@@ -748,26 +568,29 @@ private struct Dice {
                     c.eisu()
                     if isRested, !same, c.text != text + seen.text {
                         Issue.record(
-                            "止まった後 \(text + seen.text)\n確定 \(c.text)\n操作 \(trace.suffix(40).joined(separator: " "))")
-                        return
+                            "\(at)\n止まった後 \(text + seen.text)\n確定 \(c.text)\n操作 \(trace.suffix(40).joined(separator: " "))"
+                        )
+                        return false
                     }
                 }
                 let shown = r.s.preedit
                 let text = FakeEngine.kana(r.text + shown.text)
                 if text != now.text {
-                    Issue.record("打った字 \(now)\nいまの字 \(text)\n操作 \(trace.suffix(40).joined(separator: " "))")
-                    return
+                    Issue.record("\(at)\n打った字 \(now)\nいまの字 \(text)\n操作 \(trace.joined(separator: " "))")
+                    return false
                 }
                 // カーソルが入力位置にあること
                 let caret = FakeEngine.kana(
                     r.text + String(decoding: Array(shown.text.utf16)[..<shown.selection.lowerBound], as: UTF16.self))
                 if !isChoosing, !r.s.isOpen || shown.selection.isEmpty, caret != now.left {
-                    Issue.record("打つ所 \(now)\nカーソルの前 \(caret)\n操作 \(trace.suffix(40).joined(separator: " "))")
-                    return
+                    Issue.record("\(at)\n打つ所 \(now)\nカーソルの前 \(caret)\n操作 \(trace.joined(separator: " "))")
+                    return false
                 }
             }
+            return true
         }
         // 各場面を実際に通ったことを確かめる
+        guard FuzzPlan.isRegression else { return }
         #expect(inside > 1000)
         #expect(undone > 100)
         #expect(returned > 100)
@@ -786,8 +609,7 @@ private struct Dice {
         ]
         let letters = Array("aiueokstnhmyrwgbpdzAGcqxlf1905.,-/:'")
         let snippets = ["http:", "www.", "issue", "github", "iPhone"]
-        var dice = Dice(seed: 99 + UInt64(part))
-        for round in 0..<600 {
+        FuzzPlan.run(seed: 99 + UInt64(part), rounds: 600) { round, dice, at in
             var r = FakeEngine()
             var trace: [String] = []
             r.isSlow = dice.roll(3) == 0
@@ -860,10 +682,122 @@ private struct Dice {
                 }
                 if r.s.isEmpty != p.text.isEmpty { bad.append("空の判定") }
                 if !bad.isEmpty {
-                    Issue.record("\(bad) 表示 \(p.text)\n操作 \(trace.suffix(25).joined(separator: " "))")
-                    return
+                    Issue.record("\(at)\n\(bad) 表示 \(p.text)\n操作 \(trace.joined(separator: " "))")
+                    return false
                 }
             }
+            return true
+        }
+    }
+
+    /// 変換の遅延、順番の入れ替わり、応答なしのどれでも、入力した文字が失われないこと
+    ///
+    /// typedTextSurvives と違い、台本の変換エンジン（Rig）を使って、英単語を含む入力も試す
+    @Test func typedKanaIsNeverLost() {
+        let syllables = "a i u e o ka ki ku shi sya tta kkyo nn n' ha wo ni mu ryo - , . ga ji tu".split(separator: " ")
+            .map(String.init)
+        let moves: [Key] = [
+            .space, .space, .shiftSpace, .enter, .tab, .left, .right, .up, .down, .shiftLeft, .shiftRight, .home, .end,
+            .pageDown, .script(.katakana), .script(.hiragana),
+        ]
+        FuzzPlan.run(seed: 11, rounds: 600) { round, dice, at in
+            // カタカナにするだけの変換なら、ひらがなに戻して入力と比べられる
+            var r = Rig()
+            r.isKatakana = true
+            r.isSlow = round % 4 != 0
+            r.english = ["issue": "issue", "google": "Google"]
+            let hasEnglish = round % 3 == 0
+            var typed = RomajiBuffer()
+            func check(_ what: String) -> Bool {
+                let now = (r.text + r.s.preedit.text).filter { $0 != "\u{3000}" && $0 != " " }
+                    .lowercased().replacingOccurrences(of: "google", with: "ごおgぇ").replacingOccurrences(
+                        of: "issue", with: "いっすえ"
+                    ).typedBack
+                if now != typed.kana + typed.pending {
+                    Issue.record("\(at) \(what)\n  打った字 \(typed.kana + typed.pending)\n  いまの字 \(now)")
+                }
+                return now == typed.kana + typed.pending
+            }
+            for _ in 0..<50 {
+                switch dice.roll(14) {
+                case 0...6:
+                    let t =
+                        hasEnglish && typed.pending.isEmpty && dice.roll(5) == 0
+                        ? ["issue", "google"][dice.roll(2)] : syllables[dice.roll(syllables.count)]
+                    r.type(t)
+                    t.forEach { typed.insert($0) }
+                case 7...9:
+                    // 未完成の子音は「ん」に変わることがあるため、母音を足してから操作する
+                    if !typed.pending.isEmpty {
+                        r.type("a")
+                        typed.insert("a")
+                    }
+                    r.key(moves[dice.roll(moves.count)])
+                case 10: r.pause()
+                case 11: r.shuffleAndDrop { dice.roll($0) }
+                case 12: r.expireWait()
+                default:
+                    if !typed.pending.isEmpty {
+                        r.type("a")
+                        typed.insert("a")
+                    }
+                    // 再変換は、直前に確定した文の直後にカーソルがある場合だけ（実際の動作と同じ）
+                    if dice.roll(3) == 0 {
+                        r.eisu()
+                    } else if dice.roll(3) == 0, let t = r.s.lastText, r.text.hasSuffix(t) {
+                        r.run(r.s.reconvertLast())
+                    }
+                }
+                // 待機中のキー入力は表示に反映されないため、待機が終わってから比べる
+                if !r.s.isWaiting, !check("途中") { return false }
+            }
+            if !typed.pending.isEmpty {
+                r.type("a")
+                typed.insert("a")
+            }
+            r.eisu()
+            if !check("最後") { return false }
+            #expect(r.s.isEmpty, "\(at)")
+            return true
+        }
+    }
+
+    /// どのキーを押しても、選択範囲と候補の整合性が保たれること
+    ///
+    /// stateStaysConsistent と違い、台本の変換エンジン（Rig）を使う
+    @Test func randomKeysNeverBreak() {
+        let others: [Key] = [
+            .space, .shiftSpace, .enter, .tab, .escape, .backspace, .delete, .left, .right, .up, .down, .shiftLeft,
+            .shiftRight, .pageUp, .pageDown, .home, .end, .script(.katakana), .script(.roman), .script(.hiragana),
+            .shiftTap, .option("[", shift: false), .keypad("1"),
+        ]
+        FuzzPlan.run(seed: 7, rounds: 300) { _, dice, at in
+            var r = Rig(park, parkLists)
+            r.isSlow = dice.roll(3) == 0
+            for _ in 0..<60 {
+                switch dice.roll(12) {
+                case 0...6:
+                    r.type(
+                        String(
+                            "aiueokstnhmyrwgAG1.,"[String.Index(utf16Offset: dice.roll(20), in: "aiueokstnhmyrwgAG1.,")]
+                        ))
+                case 7...8: r.key(others[dice.roll(others.count)])
+                case 9: r.pause()
+                case 10:
+                    r.answer()
+                    if dice.roll(4) == 0 { r.expireWait() }
+                default: if dice.roll(6) == 0 { r.eisu() } else if dice.roll(6) == 0 { r.run(r.s.reconvertLast()) }
+                }
+                let p = r.s.preedit
+                let n = p.text.utf16.count
+                let isSound =
+                    p.selection.lowerBound >= 0 && p.selection.upperBound <= n && r.s.isEmpty == p.text.isEmpty
+                    && r.s.popup.map { !$0.rows.isEmpty && $0.offset <= n && ($0.selected ?? 0) < $0.rows.count }
+                        != false
+                #expect(isSound, "\(at)")
+                if !isSound { return false }
+            }
+            return true
         }
     }
 }

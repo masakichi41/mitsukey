@@ -23,12 +23,7 @@ public enum Typo {
 
     /// 最後の2文節を優先し、区切りが合わなければ直した箇所の文節から始める
     static func row(_ fix: Fix, clauses: [[Word]]) -> (start: Int, row: Choice)? {
-        var starts: [Int] = []
-        var at = 0
-        for c in clauses {
-            starts.append(at)
-            at += c.reading.count
-        }
+        let starts = clauses.readingStarts
         for p in [starts.suffix(2).first ?? 0] + starts.reversed() + [0] {
             if let r = row(fix, from: p) { return (p, r) }
         }
@@ -51,15 +46,13 @@ public enum Typo {
     }()
 
     public static func reading(of typed: String) -> String {
-        var b = RomajiBuffer()
-        typed.forEach { b.insert($0) }
+        let b = RomajiBuffer(typing: typed, fullWidthDigits: false)
         return b.kana + (b.pending == "n" ? "ん" : b.pending)
     }
 
     /// 英字が残る直し方は含まない
     public static func fixes(of typed: String) -> [Fix] {
-        var whole = RomajiBuffer()
-        typed.forEach { whole.insert($0) }
+        let whole = RomajiBuffer(typing: typed, fullWidthDigits: false)
         guard !whole.isLatin else { return [] }
         let keys = Array(typed)
         let original = Array(reading(of: typed))
@@ -95,11 +88,11 @@ public enum Typo {
                 hi += 1
                 keys[spans[hi].keys].forEach { b.insert($0) }
             }
-            guard b.pending.isEmpty || b.pending == "n", !b.hasStrayLetters, !b.isLatin,
+            guard !b.hasHalfConsonant, !b.hasStrayLetters, !b.isLatin,
                 strays.allSatisfy({ lo <= $0 && $0 <= hi })
             else { return }
             let r =
-                original[..<spans[lo].kana] + Array(b.kana + (b.pending == "n" ? "ん" : ""))
+                original[..<spans[lo].kana] + Array(b.kanaWithFinalN)
                 + (hi + 1 < spans.count ? original[spans[hi + 1].kana...] : [])
             guard seen.insert(String(r)).inserted else { return }
             let head = zip(r, original).prefix { $0 == $1 }.count

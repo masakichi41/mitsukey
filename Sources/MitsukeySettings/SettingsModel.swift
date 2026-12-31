@@ -7,7 +7,7 @@ import MitsukeyLink
 @Observable final class SettingsModel {
     /// fresh は、この画面で追加した直後の状態
     enum Source { case missing, waiting, denied, fresh, added }
-    private(set) var source = Host.isEnabled ? Source.added : .missing
+    private(set) var source = IME.isEnabled ? Source.added : .missing
     var isAdded: Bool { source == .fresh || source == .added }
     private var tries = 0
     private(set) var events: [HealthEvent] = []
@@ -53,13 +53,13 @@ import MitsukeyLink
         source = .waiting
         tries += 1
         Task { [now = tries] in
-            if await Host.enable() { look() } else if now == tries, source == .waiting { source = .denied }
+            if await IME.enable() { look() } else if now == tries, source == .waiting { source = .denied }
         }
     }
 
     /// 入力ソースの追加と削除を状態に反映する
     private func look() {
-        guard Host.isEnabled != isAdded else { return }
+        guard IME.isEnabled != isAdded else { return }
         guard !isAdded else {
             source = .missing
             return
@@ -68,24 +68,27 @@ import MitsukeyLink
         guard source == .fresh else { return }
         // 許可の操作に使ったシステム設定から、この画面に戻す
         NSApp.activate()
-        Host.touch()
+        IME.touch()
     }
 
     func exportDiagnostics() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "\(Host.name) 診断情報.json"
+        panel.nameFieldStringValue = "\(IME.name) 診断情報.json"
         panel.begin { [events, tally] r in
             guard r == .OK, let url = panel.url else { return }
-            let engine = EngineKind(rawValue: Host.store.string(forKey: EngineKind.key) ?? "") ?? .nano
-            do {
-                try Diagnostics.make(
-                    name: Host.name, version: Host.version, engine: engine, events: events, tally: tally
-                ).write(to: url)
-            } catch { self.failure = error.localizedDescription }
+            let engine = EngineKind.current(in: IME.store)
+            let data = Diagnostics.make(
+                name: IME.name, version: IME.version, engine: engine, events: events, tally: tally)
+            // 作成に失敗すると空になるため、空のファイルを書き出さない
+            guard !data.isEmpty else {
+                self.failure = "診断情報を作成できませんでした"
+                return
+            }
+            do { try data.write(to: url) } catch { self.failure = error.localizedDescription }
         }
     }
 
-    func ask(_ errand: Errand) { attempt { try await Host.ask(errand) } }
+    func ask(_ errand: Errand) { attempt { try await IME.ask(errand) } }
     func attempt(_ work: @escaping () async throws -> Void) {
         Task { do { try await work() } catch { failure = error.localizedDescription } }
     }

@@ -4,6 +4,16 @@
 /// - 文節の選択（isConverting）: ←→やスペースで文節や候補を選んでいる状態
 /// - 文節の編集（opened）: 文節をかなに戻して1文字ずつ直している状態
 /// - サジェストウィンドウ（suggestion）: 入力の停止時に出す小さい候補ウィンドウ
+///
+/// 変換エンジンやタイマーは持たず、呼び出し側に頼む処理を Effect で返す
+/// 呼び出し側は結果が出たら次のメソッドを呼び、返った Effect をまた実行する
+/// - convert → converted(_:asked:left:)
+/// - convertKeys → convertedKeys(_:keys:asked:left:)
+/// - list → listed(_:reading:left:)
+/// - correct → corrected(_:keys:left:)
+/// - predict → predicted(_:for:)
+/// - timer → fired(_:token:)
+/// - 応答が得られなかった依頼 → unanswered(_:)
 public struct Session: Sendable {
     public struct Options: Sendable, Equatable {
         public var fullWidthDigits = false
@@ -37,9 +47,9 @@ public struct Session: Sendable {
     }
 
     /// 変換済みの文節がこの数に達したら先頭から確定する（Apple の日本語入力と同じ）
-    public static let settledLimit = 5
+    static let settledLimit = 5
     /// 続きの入力で表記が変わってよい末尾のまとまりの数（「確認してください」で1つ）
-    public static let movableLimit = 2
+    static let movableLimit = 2
     /// 「nn」の別の読み方とのスコア差がこれ以上なら読みを確定する
     static let clearLead = 5.0
 
@@ -133,13 +143,13 @@ public struct Session: Sendable {
     var stateBeforeEdit: Snapshot?
     /// 編集中の文節の元の形（編集中の内容は buffer にある）
     var opened: Segment?
-    public var isEditing: Bool { !segmentsAfterEdit.isEmpty || opened != nil }
-    public var isOpen: Bool { opened != nil }
-    /// カーソル前後の読み（検証ツール用）
-    public var around: (before: String, after: String) {
+    var isEditing: Bool { !segmentsAfterEdit.isEmpty || opened != nil }
+    var isOpen: Bool { opened != nil }
+    /// カーソル前後の読み（テストで照合する）
+    var around: (before: String, after: String) {
         (
-            convertedSegments.map(\.reading).joined() + buffer.kana.prefix(buffer.cursor) + buffer.pending,
-            buffer.kana.dropFirst(buffer.cursor) + segmentsAfterEdit.map(\.reading).joined()
+            convertedSegments.reading + buffer.kana.prefix(buffer.cursor) + buffer.pending,
+            buffer.kana.dropFirst(buffer.cursor) + segmentsAfterEdit.reading
         )
     }
     /// 文節の編集を終えた場合の表示（入力の停止時に出し、次のキーでかなに戻す）
@@ -154,8 +164,8 @@ public struct Session: Sendable {
     // MARK: 文節と候補の選択
 
     var isConverting = false
-    public internal(set) var segments: [Segment] = []
-    public internal(set) var focus = 0
+    var segments: [Segment] = []
+    var focus = 0
     var list: Popup?
     var wantsList = false
     /// スペースで変換を始めた場合に表示が変わらないままになるのを防ぐ
@@ -223,45 +233,36 @@ public struct Session: Sendable {
         convertedSegments.isEmpty && buffer.isEmpty && segmentsAfterEdit.isEmpty && !isConverting
     }
     public var isWaiting: Bool { wait != nil }
-    /// 未確定文字列全体の読み（検証ツール用、表記と読みが食い違う文節があれば nil）
-    public var reading: String? {
+    /// 未確定文字列全体の読み（テストで照合する。表記と読みが食い違う文節があれば nil）
+    var reading: String? {
         let s = (isConverting ? segments : convertedSegments).map(\.asTyped)
         guard
             (s + segmentsAfterEdit).allSatisfy({
-                $0.isForgotten || $0.keys.isLatin || $0.words.contains(where: \.isSpelled)
+                $0.isForgotten || $0.keys.isLatin || $0.hasSpelledWord
                     || $0.words.reading == $0.reading
             })
         else { return nil }
         if let opened {
             // 英単語はつづりのまま編集するため、読みはローマ字から求める
-            guard opened.words.contains(where: \.isSpelled) else { return around.before + around.after }
+            guard opened.hasSpelledWord else { return around.before + around.after }
             var keys = RomajiBuffer(typing: buffer.typed, fullWidthDigits: options.fullWidthDigits)
             keys.flush()
-            return s.map(\.reading).joined() + (isOpenChanged ? keys.kana : opened.reading)
-                + segmentsAfterEdit.map(\.reading).joined()
+            return s.reading + (isOpenChanged ? keys.kana : opened.reading)
+                + segmentsAfterEdit.reading
         }
-        return s.map(\.reading).joined()
-            + (isConverting ? "" : buffer.kana + buffer.pending + segmentsAfterEdit.map(\.reading).joined())
+        return s.reading
+            + (isConverting ? "" : buffer.kana + buffer.pending + segmentsAfterEdit.reading)
     }
     mutating func miss() { missed += 1 }
 
-    /// 未確定文字列全体のローマ字（検証ツール用）
-    public var typedKeys: String {
-        (isConverting ? segments : convertedSegments).map(\.keys.typed).joined()
-            + (isConverting ? "" : buffer.typed + segmentsAfterEdit.map(\.keys.typed).joined())
-    }
     public mutating func use(_ weights: JudgeWeights) { judge.weights = weights }
-
-    public mutating func forgetContext() {
-        typed = TypedText()
-        last = []
-    }
 
     /// クライアントから読んだカーソル前の文を文脈にする（入力の開始直後だけ）
     public mutating func setContext(_ line: String) -> [Effect] {
-        guard !isConverting, wait == nil, committed.isEmpty, convertedSegments.isEmpty, live == nil, mixed == nil,
-            typed.join(options.punctuation.read(line))
+        guard !isConverting, wait == nil, committed.isEmpty, convertedSegments.isEmpty, live == nil, mixed == nil
         else { return [] }
+        let isJoined = typed.join(options.punctuation.read(line))
+        guard isJoined else { return [] }
         return isEditingKana || buffer.isLatin || convertsRomaji || !buffer.pending.isEmpty ? [] : ask(buffer.kana)
     }
 
@@ -274,117 +275,7 @@ public struct Session: Sendable {
     }
 
     public var lastText: String? {
-        isEmpty && !last.isEmpty ? options.punctuation.shown(last.map(\.surface).joined()) : nil
-    }
-
-    // MARK: 表示
-
-    var headText: String { convertedSegments.map(\.surface).joined() }
-    var left: String { context + headText.withPlainMarks }
-
-    /// 読みの先頭 n 文字分の表示
-    func text(upTo n: Int) -> String {
-        let r = Array(buffer.kana)
-        var out = ""
-        var at = 0
-        for u in shown where u.end <= min(n, kanaFrom ?? n) {
-            out += String(r[at..<u.start]) + u.surface
-            at = u.end
-        }
-        return at < n ? out + String(r[at..<min(n, r.count)]) : out
-    }
-
-    var runText: String {
-        if showsMixed, let m = mixedShown {
-            var rest = RomajiBuffer()
-            rest.fullWidthDigits = options.fullWidthDigits
-            buffer.typed.dropFirst(m.keys.count).forEach { rest.insert($0) }
-            return m.words.map(\.surface).joined() + rest.kana + rest.pending
-        }
-        guard buffer.isCursorAtEnd else {
-            let r = Array(buffer.kana)
-            return String(r[..<buffer.cursor]) + buffer.pending + String(r[buffer.cursor...])
-        }
-        return text(upTo: buffer.kana.count) + buffer.pending + (trailing?.surface ?? "")
-    }
-
-    public var preedit: Preedit {
-        var p = composed
-        for i in p.parts.indices { p.parts[i].text = options.punctuation.shown(p.parts[i].text) }
-        return p
-    }
-
-    /// 句読点の設定を適用する前の表示（内部の文字列との比較に使う）
-    var composed: Preedit {
-        if isConverting {
-            // 下線は選択中の文節とその前後の3つに分ける
-            let before = segments[..<focus].map(\.surface).joined()
-            let chosen = segments[focus].surface
-            let after = segments[(focus + 1)...].map(\.surface).joined()
-            let parts = [
-                Preedit.Part(text: before, isFocused: false), .init(text: chosen, isFocused: true),
-                .init(text: after, isFocused: false),
-            ]
-            return Preedit(
-                parts: parts.filter { !$0.text.isEmpty }, selection: before.utf16.count..<(before + chosen).utf16.count)
-        }
-        if let editedPreview {
-            let texts = [
-                editedPreview.segments[..<editedPreview.edited.lowerBound],
-                editedPreview.segments[editedPreview.edited],
-                editedPreview.segments[editedPreview.edited.upperBound...],
-            ].map { $0.map(\.surface).joined() }
-            let from = texts[0].utf16.count
-            return Preedit(
-                parts: zip(texts, [false, true, false]).map { .init(text: $0, isFocused: $1) }.filter {
-                    !$0.text.isEmpty
-                }, selection: from..<(from + texts[1].utf16.count))
-        }
-        let run = runText
-        let all = headText + run
-        guard !all.isEmpty || !segmentsAfterEdit.isEmpty else { return Preedit() }
-        var caret = all.utf16.count
-        if !buffer.isCursorAtEnd {
-            caret = (headText + String(buffer.kana.prefix(buffer.cursor)) + buffer.pending).utf16.count
-        }
-        if isEditing {
-            let before = convertedSegments[..<editStart].map(\.surface).joined()
-            let parts = [
-                Preedit.Part(text: before, isFocused: false),
-                .init(text: String(all.dropFirst(before.count)), isFocused: true),
-                .init(text: segmentsAfterEdit.map(\.surface).joined(), isFocused: false),
-            ]
-            return Preedit(parts: parts.filter { !$0.text.isEmpty }, selection: caret..<caret)
-        }
-        // かなに戻した部分は前の文節と下線を分ける
-        let cut =
-            isEditingKana || kanaFrom != nil
-            ? headText + text(upTo: kanaFrom ?? 0)
-            : isKanaTail ? String(all.dropLast(mixedShown?.words.last?.surface.count ?? 0)) : ""
-        let parts = [cut, String(all.dropFirst(cut.count))].filter { !$0.isEmpty }
-        return Preedit(parts: parts.map { .init(text: $0, isFocused: false) }, selection: caret..<caret)
-    }
-
-    public var popup: Popup? {
-        var p = window
-        if let rows = p?.rows {
-            p!.rows = rows.map {
-                var c = $0
-                c.words = c.words.map { Word(options.punctuation.shown($0.surface), $0.reading) }
-                return c
-            }
-        }
-        return p
-    }
-
-    private var window: Popup? {
-        if isConverting { return list }
-        switch suggestion {
-        case .place(let p, let rows): return Popup(rows: rows, selected: nil, offset: p.before.utf16.count)
-        case .tail(_, let before, _, let rows):
-            return Popup(rows: rows, selected: nil, offset: (headText + before).utf16.count)
-        case nil: return nil
-        }
+        isEmpty && !last.isEmpty ? options.punctuation.shown(last.surface) : nil
     }
 
     // MARK: キー入力
@@ -524,176 +415,59 @@ public struct Session: Sendable {
         }
     }
 
-    // MARK: 文字の入力
+    // MARK: タイマー
 
-    mutating func type(_ c: Character) -> [Effect] {
-        var effects: [Effect] = []
-        if isEditingKana, buffer.isCursorAtEnd {
-            // かなに戻した部分は残して続きだけを変換する
-            buffer.flush()
-            if !buffer.isEmpty {
-                convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)], isKept: true))
+    public mutating func fired(_ timer: Timer, token: Int) -> [Effect] {
+        switch timer {
+        case .lull:
+            guard token == self.token else { return [] }
+            // 文の途中では続きがすでにあるため予測しない
+            wantsPrediction = options.predicts && !isAfterDelete && segmentsAfterEdit.isEmpty
+            // 読みモデルを順番に使うため、訂正を先に依頼する（入力ミスの場合は予測が役に立たない）
+            return askFix() + askPrediction() + [.timer(.pause, token: token)]
+        case .pause where isOpen:
+            // 子音の入力途中はカーソルを残す
+            guard token == self.token, isOpenChanged, editedPreview == nil, wait == nil,
+                !buffer.hasHalfConsonant
+            else { return [] }
+            var s = self
+            s.isRehearsing = true
+            rehearsal = [s]
+            return rehearse { _ in [] }
+        case .pause:
+            guard token == self.token, !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, !isPaused else {
+                return []
             }
-            startRun()
-        } else if c.isASCII, c.isUppercase, !buffer.isLatin, !buffer.isEmpty {
-            if buffer.isLatinHead { buffer.turnIntoLatin() } else { effects += freezeRun() }
-        } else if !isEditingKana, !buffer.isLatin, let n = buffer.typedBeforeAddress(c), n > 0 {
-            // 「これは、http:」の「これは、」は日本語のまま残す
-            var rest = buffer
-            if let before = rest.removeFirst(typed: n) {
-                buffer = before
-                effects += freezeRun()
-                buffer = rest
+            isPaused = true
+            takeHeld()
+            let fix = askFix()
+            if convertsRomaji || isMixedCurrent {
+                if let m = mixed, m.keys == buffer.typed, buffer.pending.isEmpty { mixedShown = m }
+                suggestKeys()
+                return (takeEarlyFix() ?? []) + fix
             }
+            // 文節を削除した直後は削除前の変換が残っているため、現在の読みで選び直す
+            if let l = live, l.candidates.first?.reading != l.reading {
+                live = nil
+                guard let c = conversion(buffer.kana) else { return ask(buffer.kana) }
+                return apply(c)
+            }
+            // 削除の直後は編集中とみなして表示を変えない（Apple の日本語入力と同じ）
+            if !isAfterDelete { relax() }
+            wantsSuggestion = !isAfterDelete
+            return suggest() + fix
+        case .wait:
+            guard token == waitToken, wait != nil else { return [] }
+            miss()
+            return giveUp()
         }
-        buffer.insert(c)
-        if buffer.isLatin {
-            live = nil
-            shown = []
-            dropMixed()
-            english = .none
-        }
-        return effects + edited()
     }
 
-    mutating func literal(_ s: String, _ typed: Character) -> [Effect] {
-        if isConverting { resume() }
-        // ⌥の記号を元のキー（【 なら 9）で持つと、英語まじりの変換で「9」になる
-        let isSymbol = s.count == 1 && s.allSatisfy { !$0.isASCII }
-        buffer.insertLiteral(s, typed: isSymbol ? Character(s) : typed)
-        return edited()
-    }
+    // MARK: 文節の結合
 
-    mutating func startRun() {
-        buffer = RomajiBuffer()
-        buffer.fullWidthDigits = options.fullWidthDigits
-        isEditingKana = false
-        kanaFrom = nil
-        live = nil
-        shown = []
-        judge.reset()
-        dropMixed()
-        askedKeys = ""
-        english = .none
-        trailing = nil
-        opened = nil
-        editedPreview = nil
-        rehearsal = []
-        suggestion = nil
-        wantsSuggestion = false
-        prediction = nil
-        wantsPrediction = false
-        askedFix = ""
-        earlyFix = nil
-    }
-
-    /// 未確定文字列を変換済みの文節に移す
-    @discardableResult
-    mutating func freezeRun() -> [Effect] {
-        buffer.flush()
-        guard !buffer.isEmpty else { return [] }
-        var effects: [Effect] = []
-        if convertsRomaji, let p = mixedPieces {
-            convertedSegments += p
-        } else if buffer.isLatin || buffer.hasStrayLetters || showsMixed {
-            let t = runText
-            convertedSegments.append(Segment(keys: buffer, words: [Word(t, buffer.kana)]))
-        } else if buffer.kana.count == 1 {
-            convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)]))
-        } else if let c = conversion(buffer.kana) {
-            convertedSegments += pieces(c, of: buffer)
-        } else {
-            effects = ask(buffer.kana)
-            convertedSegments.append(Segment(keys: buffer, words: [Word(buffer.kana, buffer.kana)], isUnresolved: true))
-        }
-        startRun()
-        return effects
-    }
-
-    mutating func edited() -> [Effect] {
-        suggestion = nil
-        wantsSuggestion = false
-        prediction = nil
-        wantsPrediction = false
-        askedFix = ""
-        earlyFix = nil
-        uncertainEnglish = nil
-        kanaFrom = nil
-        isPaused = false
-        isAfterDelete = false
-        token += 1
-        if isEditingKana || buffer.isLatin { return [] }
-        let kana = buffer.kana
-        if let l = live, !kana.hasPrefix(l.reading) {
-            live = nil
-            shown = []
-            judge.reset()
-        }
-        if let m = mixedShown, !buffer.typed.hasPrefix(m.keys) { dropMixed() }
-        if buffer.hasStrayLetters || !hasEnglishWord { english = .none } else if english == .none { english = .keys }
-        var effects = resolveHeads() + (convertsRomaji ? [] : convertKana())
-        // 日本語と判定した後も、続きの入力で英語になる場合があるため確認を続ける
-        if convertsRomaji || english == .kana { effects += askKeys() }
-        return effects + [.timer(.lull, token: token)]
-    }
-
-    mutating func convertKana() -> [Effect] {
-        let kana = buffer.kana
-        var effects: [Effect] = []
-        if buffer.pending.isEmpty { effects = conversion(kana).map { apply($0) } ?? ask(kana) }
-        // 末尾の n は「ん」で確定する場合に備えて先に変換する
-        if buffer.pending == "n", conversion(kana + "ん") == nil { effects += ask(kana + "ん", isAhead: true) }
-        return effects
-    }
-
-    func conversion(_ reading: String) -> Conversion? { conversions[Asked(reading: reading, left: left)] }
-
-    mutating func ask(_ reading: String, isAhead: Bool = false) -> [Effect] {
-        guard !reading.isEmpty, asked.insert(Asked(reading: reading, left: left)).inserted else { return [] }
-        let others =
-            reading.hasPrefix(buffer.kana) ? buffer.otherReadings.map { $0 + reading.dropFirst(buffer.kana.count) } : []
-        return [.convert(reading: reading, left: left, isAhead: isAhead, others: others)]
-    }
-
-    mutating func askKeys() -> [Effect] {
-        // 変換エンジンは sonna を「そんあ」と読むため、「そんな」は sonnna にして渡す
-        let keys = buffer.plainKeys
-        guard askedKeys != keys else { return [] }
-        askedKeys = keys
-        return [.convertKeys(keys: keys, left: left, others: buffer.otherKeys)]
-    }
-
-    mutating func askList(_ reading: String, left: String) -> [Effect] {
-        guard !reading.isEmpty, askedLists.insert(Asked(reading: reading, left: left)).inserted else { return [] }
-        return [.list(reading: reading, left: left)]
-    }
-}
-
-extension Candidate {
-    /// 語の途中で切れる場合は nil
-    func removingFirst(_ n: Int) -> Candidate? {
-        var at = 0
-        var rest = words[...]
-        while at < n, let w = rest.first {
-            at += w.reading.count
-            rest = rest.dropFirst()
-        }
-        return at == n && !rest.isEmpty ? Candidate(words: Array(rest), score: score) : nil
-    }
-
-    func prefix(_ n: Int) -> Candidate {
-        var at = 0
-        return Candidate(
-            words: Array(
-                words.prefix {
-                    at += $0.reading.count
-                    return at <= n
-                }), score: score)
-    }
-}
-
-extension ReadingStats {
-    func removingFirst(_ n: Int) -> ReadingStats {
-        ReadingStats(next: Array(next.dropFirst(n)), logp: Array(logp.dropFirst(n)))
+    func join(_ s: [Segment]) -> Segment {
+        var keys = s[0].keys
+        for x in s.dropFirst() { keys.append(x.keys) }
+        return Segment(keys: keys, words: s.flatMap(\.words))
     }
 }

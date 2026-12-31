@@ -13,8 +13,7 @@ enum Doubt {
     static func find(_ shown: [[Word]], in others: [Candidate], includesSigns: Bool = false, ignoresKana: Bool = false)
         -> Place?
     {
-        var ends = [0]
-        for c in shown { ends.append(ends.last! + c.reading.count) }
+        let ends = [0] + shown.readingEnds
         let now = shown.flatMap { $0 }
         for (n, other) in others.enumerated() {
             // 語の区切りは候補ごとに違うため、共通の区切りごとに比べる

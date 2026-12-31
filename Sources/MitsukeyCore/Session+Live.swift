@@ -69,7 +69,7 @@ extension Session {
         while let i = convertedSegments.firstIndex(where: \.isUnresolved) {
             let key = Asked(
                 reading: convertedSegments[i].reading,
-                left: context + convertedSegments[..<i].map(\.surface).joined().withPlainMarks)
+                left: context + convertedSegments[..<i].surface.withPlainMarks)
             guard let c = conversions[key] else {
                 return asked.insert(key).inserted
                     ? [.convert(reading: key.reading, left: key.left, isAhead: false)] : []
@@ -104,12 +104,7 @@ extension Session {
         // 登録語の読みの途中で文節を切り離すと、登録語に変換できなくなる
         guard !options.registered.contains(where: { $0.hasPrefix(l.reading) }) else { return [] }
         let clauses = ClauseSplitter.split(top.words)
-        var ends: [Int] = []
-        var at = 0
-        for c in clauses {
-            at += c.reading.count
-            ends.append(at)
-        }
+        let ends = clauses.readingEnds
         // 漢字を表示している最後の文節までを変換済みと数える
         let settled = shown.last.flatMap { u in ends.firstIndex { $0 >= u.end } }.map { $0 + 1 } ?? 0
         // 「することに」のようなかなの文節も、次の文節が続いていれば数に含める
@@ -445,6 +440,6 @@ extension Session {
                     let r = readings.removeFirst()
                     return Word(g[i].surface, g[i].isSpelled ? r : own?[i].kana ?? r)
                 }, isForgotten: isKanaTail && n == groups.count - 1)
-        } + keys.dropFirst(groups.count).map { Segment(keys: $0, words: [Word($0.kana, $0.kana)], isUnresolved: true) }
+        } + keys.dropFirst(groups.count).map { Segment(kana: $0, isUnresolved: true) }
     }
 }

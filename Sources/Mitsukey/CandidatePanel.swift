@@ -1,21 +1,10 @@
 import AppKit
 import MitsukeyCore
+import MitsukeyLink
 
-/// 寸法、余白、色は Apple 日本語入力（macOS 27.3、文字サイズ16）に合わせる
+/// 余白と色は Apple 日本語入力（macOS 27.3、文字サイズ16）に合わせる（寸法は CandidateMetric）
 final class CandidatePanel {
-    enum Metric {
-        static let row: CGFloat = 28, radius: CGFloat = 14, fullWidth: CGFloat = 294
-        static let gapRatio: CGFloat = 0.3
-        static let compactInset: CGFloat = 8, fullInset: CGFloat = 16
-        static let screenMargin: CGFloat = 6
-
-        /// Apple 日本語入力は非表示の候補も幅に含めるため、よくある長さで近い幅になる値にしている
-        static func width(_ popup: Popup, widest: CGFloat) -> CGFloat {
-            if popup.isFull { return max(fullWidth, widest + 142) }
-            let isShort = popup.rows.allSatisfy { $0.words.reading.count <= 2 && $0.text.count <= 2 }
-            return isShort ? 89 : max(134, widest + (widest > 150 ? 46 : 76))
-        }
-    }
+    private typealias Metric = CandidateMetric
 
     private let panel = FreePanel(
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -108,7 +97,7 @@ private final class CandidateListView: NSView {
 
     func width(of s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
     func rect(of i: Int) -> NSRect {
-        NSRect(x: 0, y: CGFloat(i) * CandidatePanel.Metric.row, width: bounds.width, height: CandidatePanel.Metric.row)
+        NSRect(x: 0, y: CGFloat(i) * CandidateMetric.row, width: bounds.width, height: CandidateMetric.row)
     }
 
     func update(_ popup: Popup, choose: @escaping (Int) -> Void) {
@@ -140,7 +129,7 @@ private final class CandidateListView: NSView {
             if popup.isFull, (popup.top..<(popup.top + 9)).contains(i) {
                 draw("\(i - popup.top + 1)", numberFont, isSelected ? .white : .secondaryLabelColor, x: 5.5, in: row)
             }
-            let x = popup.isFull ? CandidatePanel.Metric.fullInset : CandidatePanel.Metric.compactInset
+            let x = popup.isFull ? CandidateMetric.fullInset : CandidateMetric.compactInset
             draw(popup.rows[i].label, font, ink, x: x, in: row)
             if popup.isFull, let name = popup.rows[i].scriptName {
                 let end = width(of: popup.rows[i].text) + 16
@@ -167,7 +156,7 @@ private final class CandidateListView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        let i = Int(convert(event.locationInWindow, from: nil).y / CandidatePanel.Metric.row)
+        let i = Int(convert(event.locationInWindow, from: nil).y / CandidateMetric.row)
         if popup.rows.indices.contains(i) { choose(i) }
     }
 

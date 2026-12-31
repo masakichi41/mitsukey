@@ -51,18 +51,25 @@ brew install --cask masakichi41/tap/mitsukey
 
 バグ報告や機能の要望は [Issues](https://github.com/masakichi41/mitsukey/issues) までお願いします。
 
-ビルドには Xcode、Rust、CMake が必要です。
+ビルドには以下が必要です。
+
+- Apple シリコンの Mac と macOS 27 以降
+- Xcode 27（27.3 で確認）
+- Rust 1.83 以降、CMake、Python 3
+- インターネット接続（変換エンジンのソースと依存ライブラリを、初回のビルドで取得します）
 
 ```sh
-scripts/build-engine.sh  # 変換エンジンのビルド（初回と engine/ の変更時）
-scripts/build.sh         # アプリのビルド
-scripts/install.sh       # ~/Library/Input Methods へのインストール
+scripts/build.sh    # 変換エンジンとアプリのビルド
+scripts/install.sh  # ~/Library/Input Methods へのインストール
+scripts/check.sh    # テスト（Rust と CMake は不要）
 ```
 
 変換モデルはリポジトリに含まれていません。以下をダウンロードし、`~/Library/Application Support/Mitsukey/Models` に配置してください。
 
 - `nano/`: [mitsume-v1-nano](https://huggingface.co/sizumita/mitsume-v1-nano)
 - `reading.gguf`: [zenz-v3.2-xsmall](https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf) の `ggml-model-Q5_K_M.gguf`
+
+テストと整形の方法、変換エンジンの更新手順は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
 
 ## ライセンス
 

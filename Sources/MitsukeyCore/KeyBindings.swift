@@ -8,10 +8,10 @@ public enum KeyAction: String, Sendable, CaseIterable {
         case .back: "1文字戻る"
         case .forward: "1文字進む"
         case .deleteClause: "文節を削除"
-        case .hiragana: "ひらがな"
-        case .katakana: "カタカナ"
-        case .wideRoman: "全角英字"
-        case .roman: "半角英字"
+        case .hiragana: Script.hiragana.name
+        case .katakana: Script.katakana.name
+        case .wideRoman: Script.wideRoman.name
+        case .roman: Script.roman.name
         case .reconvert: "再変換"
         }
     }
@@ -56,14 +56,16 @@ public struct Shortcut: Sendable, Hashable {
 
     public enum Refusal: Error, Sendable { case command, needsModifier, unknown }
 
-    private static let names: [UInt16: String] = [
-        36: "return", 76: "enter", 48: "tab", 49: "space", 51: "delete", 117: "forwarddelete", 53: "escape",
-        123: "left", 124: "right", 125: "down", 126: "up",
-        116: "pageup", 121: "pagedown", 115: "home", 119: "end", 122: "f1", 120: "f2", 99: "f3", 118: "f4", 96: "f5",
-        97: "f6", 98: "f7", 100: "f8", 101: "f9", 109: "f10",
-        103: "f11", 111: "f12", 105: "f13", 107: "f14", 113: "f15", 106: "f16", 64: "f17", 79: "f18", 80: "f19",
-        90: "f20",
-    ]
+    private static let names: [UInt16: String] = {
+        var m: [UInt16: String] = [
+            KeyCode.return: "return", KeyCode.enter: "enter", KeyCode.tab: "tab", KeyCode.space: "space",
+            KeyCode.delete: "delete", KeyCode.forwardDelete: "forwarddelete", KeyCode.escape: "escape",
+            KeyCode.left: "left", KeyCode.right: "right", KeyCode.down: "down", KeyCode.up: "up",
+            KeyCode.pageUp: "pageup", KeyCode.pageDown: "pagedown", KeyCode.home: "home", KeyCode.end: "end",
+        ]
+        for (i, code) in KeyCode.function.enumerated() { m[code] = "f\(i + 1)" }
+        return m
+    }()
     private static let codes = Dictionary(uniqueKeysWithValues: names.map { ($1, $0) })
     private static let labels = [
         "return": "return", "enter": "enter", "tab": "tab", "space": "スペース", "delete": "delete", "forwarddelete": "⌦",

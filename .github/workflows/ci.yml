@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # main ではコミットごとに分け、待機中の実行がほかのコミットの実行に置き換えられないようにする
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # プルリクエストでは古い実行を取り消す
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # 開発に使っている版に合わせる（swift format の出力は版によって変わる）
+  XCODE: /Applications/Xcode_27.3.app
+
+jobs:
+  lint:
+    name: 整形と設定ファイル
+    # macOS 27 のランナー（Xcode 27、Rust、CMake、Python を含む）
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s "$XCODE"
+      - name: 整形
+        run: scripts/check.sh format
+      - name: plist
+        run: plutil -lint App/*.plist
+      - name: Python
+        run: python3 -m py_compile engine/edit.py scripts/*.py
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # info と style は、意図した書き方（語を分けるための引用符なしの展開など）にも付くため対象にしない
+      - run: shellcheck --severity=warning scripts/*.sh scripts/pkg/scripts/postinstall
+
+  test:
+    name: テスト
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s "$XCODE"
+      # 依存パッケージの取得結果を残す（engine のジョブとは取得する内容が異なるため、キーを分ける）
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-test-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+      # 変換エンジンを除いてビルドするため、Rust と CMake を使わない
+      - run: scripts/check.sh
+
+  engine:
+    name: 変換エンジンとアプリのビルド
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s "$XCODE"
+      - name: コンパイラの版
+        id: tools
+        run: echo "versions=$(xcodebuild -version | awk 'NR == 2 { print $3 }')-$(rustc --version | awk '{ print $2 }')" >> "$GITHUB_OUTPUT"
+      # Mitsume のソースとビルド結果を残し、engine/src を変更しただけなら差分だけをビルドする
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .build/mitsume-engine
+            .build/engine
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: engine-${{ runner.os }}-${{ runner.arch }}-${{ steps.tools.outputs.versions }}-${{ hashFiles('scripts/build-engine.sh', 'engine/edit.py', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/build.rs') }}-${{ hashFiles('engine/src/**', 'engine/examples/**', 'engine/*.tsv') }}
+          restore-keys: |
+            engine-${{ runner.os }}-${{ runner.arch }}-${{ steps.tools.outputs.versions }}-${{ hashFiles('scripts/build-engine.sh', 'engine/edit.py', 'engine/Cargo.toml', 'engine/Cargo.lock', 'engine/build.rs') }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-engine-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
+      - name: 変換エンジンのビルド
+        run: scripts/build-engine.sh
+      # cargo を直接実行すると出力先とオプションが変わるため、build-engine.sh から実行する
+      - name: clippy
+        run: scripts/build-engine.sh clippy --all-targets -- -D warnings
+      - name: 変換エンジンのテスト（モデルを使わないもの）
+        run: scripts/check.sh engine
+      # release ビルドで変換エンジンをリンクし、アプリを組み立てて署名を検証する
+      - name: アプリのビルド
+        run: scripts/build.sh

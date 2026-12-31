@@ -1,0 +1,47 @@
+name: 不具合の報告
+description: 変換や入力がおかしい、アプリが動かないなど
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        脆弱性はここに書かず、[SECURITY.md](https://github.com/masakichi41/mitsukey/blob/main/SECURITY.md) の方法で報告してください。
+        入力した文章を例として書く場合は、個人情報が含まれないようにしてください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと
+      description: 行った操作、期待した結果、実際の結果を書いてください。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mitsukey のバージョン
+      description: 設定アプリの「一般」タブに表示されます。
+      placeholder: 0.9.1
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS のバージョン
+      placeholder: "27.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: インストール方法
+      options:
+        - Homebrew
+        - 手動（zip）
+        - ソースからビルド
+        - その他
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 診断情報
+      description: メニューバーの「ヘルプ」>「診断情報を書き出す」で書き出したファイルを、ここにドラッグして添付してください。診断情報に入力内容は含まれません。

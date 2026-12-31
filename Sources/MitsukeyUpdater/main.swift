@@ -6,8 +6,8 @@ import os
 /// アップデートの確認、ダウンロード、署名の検証、置き換えの準備だけを行って終了する
 /// 入力内容を扱う IME 本体と変換エンジンに通信機能を持たせないよう、プロセスを分ける
 final class Updater: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
-    /// 同梱元の IME 本体（アップデーターは Contents/Helpers/ にある）
-    private let host = (0..<3).reduce(Bundle.main.bundleURL) { u, _ in u.deletingLastPathComponent() }
+    private let app = HostApp.enclosing
+    private var host: URL { app.url }
     private let request: Updates.Request
     private lazy var store = UserDefaults(suiteName: Bundle(url: host)?.bundleIdentifier) ?? .standard
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "update")
@@ -52,9 +52,7 @@ final class Updater: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUSta
             $0.bundleURL?.standardizedFileURL == host.standardizedFileURL
         }.map(\.processIdentifier)
     }
-    private var installed: String? {
-        NSDictionary(contentsOf: host.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String
-    }
+    private var installed: String? { app.installedVersion }
 
     /// Sparkle は IME 本体を直ちに終了させるため、入力の途中を避けて IME 本体自身に終了させる
     private func replace() {
@@ -62,7 +60,7 @@ final class Updater: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUSta
         let old = running
         Task {
             if !old.isEmpty {
-                do { try await Errand.requestExit.send(to: host) } catch {
+                do { try await Errand.requestExit.send(to: app) } catch {
                     log.error("IME 本体に終了を要求できません \(error, privacy: .public)")
                 }
             }
@@ -89,13 +87,10 @@ final class Updater: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUSta
         // 入力が始まり、IME 本体が終了を取りやめた場合
         guard !isRunning() else { exit(0) }
         // 置き換えに失敗した場合は、10秒待って元のバージョンを起動する
-        let status = store.string(forKey: UpdateStatus.key).flatMap(UpdateStatus.init)
+        let status = UpdateStatus.saved(in: store)
         let next = status?.state == .ready ? status?.version : nil
         await wait(10) { next != nil && self.installed != next }
-        let c = NSWorkspace.OpenConfiguration()
-        c.activates = false
-        c.addsToRecentItems = false
-        do { try await NSWorkspace.shared.openApplication(at: host, configuration: c) } catch {
+        do { try await app.openInBackground() } catch {
             log.error("IME 本体を起動できません \(error, privacy: .public)")
         }
         log.notice("IME 本体を起動 \(self.installed ?? "", privacy: .public)")

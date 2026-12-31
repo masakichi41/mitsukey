@@ -3,11 +3,15 @@ import MitsukeyLink
 import SwiftUI
 
 /// どちらに登録された語かを知らなくても探せるよう、検索では学習とユーザ辞書の両方を対象にする
+/// 学習した語とユーザ辞書の一覧で、見出しと行をそろえる列の幅
+private enum Column {
+    static let reading: CGFloat = 210, last: CGFloat = 84, delete: CGFloat = 34
+}
+
 struct DictionaryPane: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.usesDictionary.key, store: Host.store) private var usesDictionary = Switch.usesDictionary
-        .initial(in: Host.store)
-    @AppStorage(DictionaryStatus.key, store: Host.store) private var status: DictionaryStatus?
+    @AppStorage(Switch.usesDictionary) private var usesDictionary
+    @AppStorage(DictionaryStatus.key, store: IME.store) private var status: DictionaryStatus?
     @State private var isUser = false
     /// 自動で学習した語も表示する
     @State private var showsAll = false
@@ -63,10 +67,10 @@ struct DictionaryPane: View {
                 } else if !isUser {
                     scope(chosen: chosen.count, all: learned.count)
                     HStack(spacing: 0) {
-                        header(.reading).frame(width: 210, alignment: .leading)
+                        header(.reading).frame(width: Column.reading, alignment: .leading)
                         header(.surface).frame(maxWidth: .infinity, alignment: .leading)
-                        header(.last).frame(width: 84, alignment: .trailing)
-                        Color.clear.frame(width: 34, height: 1)
+                        header(.last).frame(width: Column.last, alignment: .trailing)
+                        Color.clear.frame(width: Column.delete, height: 1)
                     }
                     .padding(.horizontal, 12).frame(height: 28)
                     Divider()
@@ -74,7 +78,7 @@ struct DictionaryPane: View {
                     list(shown.isEmpty ? (showsAll ? "学習した語はありません" : "選んだ語はありません") : nil) { learnedRows(shown) }
                 } else if isSynced {
                     HStack(spacing: 0) {
-                        Text("読み").frame(width: 210, alignment: .leading)
+                        Text("読み").frame(width: Column.reading, alignment: .leading)
                         Text("語句")
                         Spacer()
                     }
@@ -86,8 +90,7 @@ struct DictionaryPane: View {
                 }
             }
             .frame(height: 330)
-            .background(BoxFill(), in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Rim(), lineWidth: 0.5) }
+            .boxed()
             .clipShape(.rect(cornerRadius: 12))
             .overlay(alignment: .bottom) { if let w = forgotten { undo(w).padding(.bottom, 10).transition(.opacity) } }
             .settles(forgotten)
@@ -140,7 +143,7 @@ struct DictionaryPane: View {
     private func registeredRows(_ all: [WordEntry]) -> some View {
         ForEach(all) { w in
             HStack(spacing: 0) {
-                Text(w.word.reading).lineLimit(1).frame(width: 210, alignment: .leading)
+                Text(w.word.reading).lineLimit(1).frame(width: Column.reading, alignment: .leading)
                 Text(w.word.surface).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 30).padding(.horizontal, 12)
@@ -258,7 +261,7 @@ private struct EditButton: View {
     let title: String
     var body: some View {
         Button {
-            Host.openKeyboardSettings(.textReplacements)
+            IME.openKeyboardSettings(.textReplacements)
         } label: {
             Label(title, systemImage: "arrow.up.forward").labelStyle(.titleAndIcon)
         }
@@ -273,17 +276,17 @@ private struct LearnedRow: View {
     var body: some View {
         HStack(spacing: 0) {
             Group {
-                Text(entry.word.reading).lineLimit(1).frame(width: 210, alignment: .leading)
+                Text(entry.word.reading).lineLimit(1).frame(width: Column.reading, alignment: .leading)
                 Text(entry.word.surface).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 Text(entry.last.map(Self.when) ?? "").font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                    .frame(width: 84, alignment: .trailing)
+                    .frame(width: Column.last, alignment: .trailing)
             }
             .accessibilityElement(children: .combine)
             Button(action: forget) {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(
                     isHot ? Color.red : Color.secondary.opacity(0.55))
             }
-            .buttonStyle(.plain).frame(width: 34, alignment: .trailing).onHover { isHot = $0 }.help("削除")
+            .buttonStyle(.plain).frame(width: Column.delete, alignment: .trailing).onHover { isHot = $0 }.help("削除")
             .accessibilityLabel("\(entry.word.surface)を削除")
         }
         .frame(height: 30).padding(.horizontal, 12)
@@ -335,8 +338,7 @@ struct SearchField: View {
 private struct LearnFooter: View {
     let cleared: () -> Void
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.isPrivate.key, store: Host.store) private var isPrivate = Switch.isPrivate.initial(
-        in: Host.store)
+    @AppStorage(Switch.isPrivate) private var isPrivate
 
     var body: some View {
         HStack(spacing: 8) {
@@ -345,7 +347,7 @@ private struct LearnFooter: View {
             Spacer()
             Button("リセット…", role: .destructive) {
                 Task {
-                    if await Ask.reset() {
+                    if await Confirm.reset() {
                         model.ask(.resetLearning)
                         cleared()
                     }

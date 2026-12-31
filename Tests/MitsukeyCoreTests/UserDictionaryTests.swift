@@ -1,4 +1,5 @@
 import Foundation
+import MitsukeyTestSupport
 import SQLite3
 import Testing
 import notify
@@ -7,13 +8,13 @@ import notify
 
 /// システムのユーザ辞書と同じ形式の、テスト用の DB
 private final class Store {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-words-\(UUID().uuidString)")
+    private let temp = TempFolder()
+    var folder: URL { temp.url }
     var file: URL { folder.appendingPathComponent("TextReplacements.db") }
     private var db: OpaquePointer?
     private var time = 0
 
     init(_ words: [(String, String)] = [], table: String = "ZTEXTREPLACEMENTENTRY") {
-        try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         sqlite3_open(file.path, &db)
         run("PRAGMA journal_mode = WAL")
         run(
@@ -21,10 +22,7 @@ private final class Store {
         )
         words.forEach { add($0.0, $0.1) }
     }
-    deinit {
-        sqlite3_close(db)
-        try? FileManager.default.removeItem(at: folder)
-    }
+    deinit { sqlite3_close(db) }
 
     func run(_ sql: String) {
         let rc = sqlite3_exec(db, sql, nil, nil, nil)
@@ -50,7 +48,7 @@ private final class Store {
 
 private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.reading)/\($0.surface)" } }
 
-@Suite struct ReadingUserDictionary {
+@Suite(.timeLimit(.minutes(2))) struct ReadingUserDictionary {
     /// 新しい順に並べ、入力できない読みを除き、カタカナと大文字の読みは入力時の形にそろえる
     @Test func readsWhatCanBeTyped() {
         let s = Store([
@@ -81,7 +79,8 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         let s = Store([("あ", "亜")])
         s.close()
         let closed = s.contents
-        #expect((try? UserDictionary.read(s.file))?.count == 1 && s.contents == closed)
+        #expect((try? UserDictionary.read(s.file))?.count == 1)
+        #expect(s.contents == closed)
         // システムのデーモンが開いたまま書き込んだ状態
         // 同じプロセスの接続どうしは -shm を共有するため、別のプロセスに書き込ませる
         let writer = Process()
@@ -92,13 +91,16 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         writer.standardInput = input
         writer.standardOutput = output
         try writer.run()
+        // 応答が無い場合に、読み取りで止まったままにしない
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { if writer.isRunning { writer.terminate() } }
         input.fileHandleForWriting.write(
             Data(
                 "INSERT INTO ZTEXTREPLACEMENTENTRY (ZWASDELETED, ZTIMESTAMP, ZSHORTCUT, ZPHRASE) VALUES (0, 9, 'い', '位'); SELECT 'ok';\n"
                     .utf8))
-        _ = output.fileHandleForReading.availableData
+        #expect(String(decoding: output.fileHandleForReading.availableData, as: UTF8.self).contains("ok"))
         let open = s.contents
-        #expect(texts(try? UserDictionary.read(s.file)) == ["い/位", "あ/亜"] && s.contents == open)
+        #expect(texts(try? UserDictionary.read(s.file)) == ["い/位", "あ/亜"])
+        #expect(s.contents == open)
         try input.fileHandleForWriting.close()
         writer.waitUntilExit()
         // バックアップから復元した場合のように、-wal と -shm が無い状態
@@ -107,11 +109,14 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         alone.close()
         for f in ["-wal", "-shm"] { try? FileManager.default.removeItem(atPath: alone.file.path + f) }
         let before = alone.contents
-        #expect((try? UserDictionary.read(alone.file))?.count == 1 && alone.contents == before && before.count == 1)
+        #expect((try? UserDictionary.read(alone.file))?.count == 1)
+        #expect(alone.contents == before)
+        #expect(before.count == 1)
     }
 
-    /// クラッシュせずに理由を返し、0件の場合は読み取りの失敗と区別する
-    @Test func tellsWhyItCannotRead() {
+    /// クラッシュせずに理由を返し、0件の場合は読み取りの失敗と区別する（root
+    /// は権限の無いファイルも読める）
+    @Test(.enabled(if: getuid() != 0)) func tellsWhyItCannotRead() {
         func failure(_ f: URL) -> DictionaryStatus.Failure? {
             if case .failure(let e) = UserDictionary.count(f) { e } else { nil }
         }
@@ -119,10 +124,10 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         let empty = Store()
         let some = Store([("あ", "亜"), ("a1", "使えない読み")])
         withExtendedLifetime((other, empty, some)) {
-            #expect(
-                failure(URL(fileURLWithPath: "/nonexistent/TextReplacements.db")) == .missing
-                    && failure(other.file) == .wrongShape)
-            #expect(UserDictionary.count(empty.file) == .success(0) && UserDictionary.count(some.file) == .success(1))
+            #expect(failure(URL(fileURLWithPath: "/nonexistent/TextReplacements.db")) == .missing)
+            #expect(failure(other.file) == .wrongShape)
+            #expect(UserDictionary.count(empty.file) == .success(0))
+            #expect(UserDictionary.count(some.file) == .success(1))
         }
         let locked = Store([("あ", "亜")])
         locked.close()
@@ -133,7 +138,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
             let s = Store([("あ", "亜")])
             s.close()
             try! data.write(to: s.file)
-            #expect(failure(s.file) == .wrongShape)
+            #expect(failure(s.file) == .wrongShape, "\(data)")
         }
     }
 
@@ -165,11 +170,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
 }
 
 /// ほかのテストやシステムの通知と混ざらないよう、通知名は毎回変える
-@Suite @MainActor struct WatchingUserDictionary {
-    private func wait(_ done: () -> Bool) async {
-        for _ in 0..<2000 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
-    }
-
+@Suite(.timeLimit(.minutes(2))) @MainActor struct WatchingUserDictionary {
     @Test func rereadsWhenTold() async {
         let s = Store([("あい", "藍")])
         let name = "dev.masakichi41.mitsukey.test.\(UUID().uuidString)"
@@ -177,7 +178,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [[String]] = []
         d.onUpdate = { seen.append(texts(d.words)!) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         #expect(seen == [["あい/藍"]])
 
         // 内容が同じなら通知しない
@@ -186,21 +187,22 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         #expect(seen.count == 1)
         s.add("うえ", "↑")
         notify_post(name)
-        await wait { seen.count == 2 }
+        await eventually { seen.count == 2 }
         s.run("UPDATE ZTEXTREPLACEMENTENTRY SET ZPHRASE = '愛' WHERE ZSHORTCUT = 'あい'")
         notify_post(name)
-        await wait { seen.count == 3 }
+        await eventually { seen.count == 3 }
         s.run("UPDATE ZTEXTREPLACEMENTENTRY SET ZWASDELETED = 1 WHERE ZSHORTCUT = 'うえ'")
         notify_post(name)
-        await wait { seen.count == 4 }
+        await eventually { seen.count == 4 }
         #expect(seen.dropFirst() == [["うえ/↑", "あい/藍"], ["うえ/↑", "あい/愛"], ["あい/愛"]])
         // 続けて届いた通知は、まとめて読み込む
         for i in 0..<20 {
             s.add("まとめて", "\(i)")
             notify_post(name)
         }
-        await wait { d.words.count == 21 }
-        #expect(d.words.count == 21 && seen.count < 20)
+        await eventually { d.words.count == 21 }
+        #expect(d.words.count == 21)
+        #expect(seen.count < 20)
     }
 
     /// 読めなくなっても件数と時刻は残り、retry() で読み直す
@@ -212,24 +214,27 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [DictionaryStatus] = []
         d.onStatusChange = { seen.append($0) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         let read = try #require(seen.last?.read)
-        #expect(seen.last == DictionaryStatus(count: 2, read: read) && read.timeIntervalSinceNow > -60)
+        #expect(seen.last == DictionaryStatus(count: 2, read: read))
+        #expect(read.timeIntervalSinceNow > -60)
         try FileManager.default.moveItem(at: s.file, to: away)
         notify_post(name)
-        await wait { seen.last?.failure != nil }
-        #expect(seen.last == DictionaryStatus(count: 2, read: read, failure: .missing) && d.words.count == 2)
+        await eventually { seen.last?.failure != nil }
+        #expect(seen.last == DictionaryStatus(count: 2, read: read, failure: .missing))
+        #expect(d.words.count == 2)
         // 自動の再試行が終わった後も、retry() では読み直す
-        await wait { seen.count(where: { $0.failure != nil }) >= 7 }
+        await eventually { seen.count(where: { $0.failure != nil }) >= 7 }
         try FileManager.default.moveItem(at: away, to: s.file)
         try await Task.sleep(for: .milliseconds(100))
         #expect(seen.last?.failure == .missing)
         d.retry()
-        await wait { seen.last?.failure == nil }
+        await eventually { seen.last?.failure == nil }
         #expect(seen.last?.count == 2 && seen.last!.read! > read)
         // 保存する値に、登録語の内容を含めない
         for x in [seen[0], seen[1], DictionaryStatus()] {
-            #expect(DictionaryStatus(rawValue: x.rawValue) == x && !x.rawValue.contains("藍"))
+            #expect(DictionaryStatus(rawValue: x.rawValue) == x, "\(x)")
+            #expect(!x.rawValue.contains("藍"), "\(x)")
         }
     }
 
@@ -244,12 +249,13 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var seen: [DictionaryStatus] = []
         d.onStatusChange = { seen.append($0) }
         d.open()
-        await wait { seen.count == 1 }
+        await eventually { seen.count == 1 }
         #expect(seen.last?.failure == .missing)
         try FileManager.default.moveItem(at: away, to: s.file)
         d.retry()
-        await wait { d.words.count == 1 }
-        #expect(texts(d.words) == ["あい/藍"] && seen.count == 2)
+        await eventually { d.words.count == 1 }
+        #expect(texts(d.words) == ["あい/藍"])
+        #expect(seen.count == 2)
     }
 
     /// 読めない間は以前の語を保ち、読めるようになったら通知が無くても読み直す
@@ -264,15 +270,17 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         d.open()
         // 負荷が高いと Task.sleep が遅れ、その間に再試行が終わってしまうため、タイマーで戻す
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
-            #expect(d.words.isEmpty && count == 0)
+            #expect(d.words.isEmpty)
+            #expect(count == 0)
             try! FileManager.default.moveItem(at: away, to: s.file)
         }
-        await wait { count == 1 }
+        await eventually { count == 1 }
         #expect(texts(d.words) == ["あい/藍"])
         try FileManager.default.moveItem(at: s.file, to: away)
         notify_post(name)
         try await Task.sleep(for: .milliseconds(200))
-        #expect(texts(d.words) == ["あい/藍"] && count == 1)
+        #expect(texts(d.words) == ["あい/藍"])
+        #expect(count == 1)
     }
 }
 
@@ -291,14 +299,10 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         plain.use([])
         let all = [UserWord("よろ", "よろしくお願いします")!, UserWord("かいぎ", "会議")!, UserWord("mtkk", "Mitsukey")!]
         r.s.options.use(all, hides: true)
-        #expect(
-            r.s.options.registered == plain.registered && r.s.options.listed == plain.listed
-                && r.s.options.latinWords == plain.latinWords)
-        func past(_ script: String) -> Phrases {
-            var p = Phrases()
-            p.add(Rig.words(script).map { Learned($0.surface, $0.reading, isChosen: false) })
-            return p
-        }
+        #expect(r.s.options.registered == plain.registered)
+        #expect(r.s.options.listed == plain.listed)
+        #expect(r.s.options.latinWords == plain.latinWords)
+        func past(_ script: String) -> Phrases { phrases(script) }
         for (script, isShown) in [
             ("明日/あした の 会議/かいぎ に 出る/でる", false), ("明日/あした の Mitsukey/mtっk を 使う/つかう", false),
             ("明日/あした の 会議/はなしあい に 出る/でる", true),
@@ -309,7 +313,8 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
             #expect(!past(script).continuing(typed, limit: 2).isEmpty)
         }
         r.s.options.use(all)
-        #expect(r.s.options.hidden.isEmpty && r.s.options.registered.count == 3)
+        #expect(r.s.options.hidden.isEmpty)
+        #expect(r.s.options.registered.count == 3)
     }
 
     /// 長い語は停止時に先頭に出し、1回目のスペースで選べる（前の文節は範囲に含めない）
@@ -318,7 +323,9 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         r.type("kyouhayoro")
         #expect(r.shown == "今日は夜露")
         r.pause()
-        #expect(r.shown == "今日は夜露" && r.rows == ["よろしくお願いします"] && r.s.popup?.offset == 3)
+        #expect(r.shown == "今日は夜露")
+        #expect(r.rows == ["よろしくお願いします"])
+        #expect(r.s.popup?.offset == 3)
         r.key(.space)
         #expect(r.shown == "今日は|[よろしくお願いします]")
         r.key(.enter)
@@ -330,7 +337,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
             q.probability = probability
             q.type("kyouhayoro")
             q.key(.space)
-            #expect(q.shown == "今日は|[よろしくお願いします]")
+            #expect(q.shown == "今日は|[よろしくお願いします]", "\(probability)")
         }
     }
 
@@ -339,7 +346,8 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         var r = rig("木/き の 上/うえ に 居る/いる", ["きのうえにいる": ["木の上に居る猫のように静かな人々"]], ("きのうえにいる", "木の上に居る猫のように静かな人々"))
         r.type("kinoueniiru")
         r.pause()
-        #expect(r.rows == ["木の上に居る猫のように静かな人々"] && r.s.popup?.offset == 0)
+        #expect(r.rows == ["木の上に居る猫のように静かな人々"])
+        #expect(r.s.popup?.offset == 0)
         r.key(.space)
         #expect(r.shown == "[木の上に居る猫のように静かな人々]")
         // 書き出しが「木の」のかな表記に見える登録語も出す
@@ -350,7 +358,8 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         // 入力途中の変換に出す語でも、読みの入力が終わるまで先頭の文節を確定しない
         r = rig("木/き の 上/うえ に 居る猫/いるねこ", [:], ("きのうえにいるねこ", "木上猫"))
         r.type("kinoueniiruneko")
-        #expect(r.s.reading == "きのうえにいるねこ" && r.inserted.isEmpty)
+        #expect(r.s.reading == "きのうえにいるねこ")
+        #expect(r.inserted.isEmpty)
         r.sentence = Rig.words("木上猫/きのうえにいるねこ は")
         r.type("ha")
         #expect(r.shown == "木上猫は")
@@ -363,12 +372,15 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         r.type("juusho")
         r.pause()
         r.key(.space)
-        #expect(r.shown == "[\(address)]" && r.s.popup?.rows.map(\.label).contains("東京都千代田区") == true)
+        #expect(r.shown == "[\(address)]")
+        #expect(r.s.popup?.rows.map(\.label).contains("東京都千代田区") == true)
         r.type("ha")
         #expect(r.shown == address + "は")
         r.eisu()
-        #expect(r.inserted == [address + "は"] && r.s.context == "一丁目は")
-        #expect(Choice("\n空行の後", "よみ").label == "空行の後" && Choice("\n", "よみ").label == "")
+        #expect(r.inserted == [address + "は"])
+        #expect(r.s.context == "一丁目は")
+        #expect(Choice("\n空行の後", "よみ").label == "空行の後")
+        #expect(Choice("\n", "よみ").label == "")
     }
 
     /// 数字の読みは、入力中は数字のままで、スペースで変換する
@@ -381,7 +393,9 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         #expect(r.shown == "[taro@example.com]")
         r.eisu()
         #expect(r.inserted == ["taro@example.com"])
-        #expect(UserWord("1234", "東京")?.isLive == false && UserWord("a1", "番号") == nil && UserWord("１２", "番号") == nil)
+        #expect(UserWord("1234", "東京")?.isLive == false)
+        #expect(UserWord("a1", "番号") == nil)
+        #expect(UserWord("１２", "番号") == nil)
     }
 
     /// つづりで登録した語は、英字を含まなくてもスペースで変換する
@@ -392,9 +406,9 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
             r.keyWords["addr"] = [KeyWord("東京都千代田区", keys: "addr")]
             r.type("addr")
             r.pause()
-            #expect(r.shown == "あっdr")
+            #expect(r.shown == "あっdr", "\(words)")
             r.key(.space)
-            #expect(r.shown == expected)
+            #expect(r.shown == expected, "\(words)")
         }
     }
 

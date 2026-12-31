@@ -20,9 +20,12 @@ final class ReadingModel {
     private var headCount = 0, kept = 0
 
     init?(path: String) {
-        guard let api = azk_neural_backend_v1()?.pointee, let model = api.load_model(path, true),
-            let context = api.create_context(model, 2, false, true)
-        else { return nil }
+        guard let api = azk_neural_backend_v1()?.pointee, let model = api.load_model(path, true) else { return nil }
+        // 失敗するたびに Engine が読み込み直すため、モデルを解放しないとメモリが増え続ける
+        guard let context = api.create_context(model, 2, false, true) else {
+            api.free_model(model)
+            return nil
+        }
         self.api = api
         self.model = model
         self.context = context

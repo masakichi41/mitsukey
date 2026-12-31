@@ -2,6 +2,8 @@
 name = "mitsukey-engine"
 version = "0.1.0"
 edition = "2021"
+# 使っている標準ライブラリの API で最も新しいもの（Option::get_or_insert_default）に合わせる
+rust-version = "1.83"
 publish = false
 
 [lib]

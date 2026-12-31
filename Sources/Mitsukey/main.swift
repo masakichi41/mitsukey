@@ -12,6 +12,7 @@ Shared.engine.start(Settings.link)
 Shared.openPhrases()
 Shared.openWords()
 Errands.shared.listen()
+SettingsObserver.shared.listen()
 Renewal.shared.start()
 // アップデートやログアウトで終了するときに未保存の分を書き込み、応答がなければ1秒で打ち切る
 NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) {
@@ -30,5 +31,5 @@ stop.setEventHandler {
 stop.resume()
 Shared.panel.prepare()
 Composer.prepare()
-Dictionary.queue.async { _ = Dictionary.entries(.init("辞書", "じしょ")) }
+if Settings.isOn(.showsNotes) { SystemDictionary.warmUp() }
 withExtendedLifetime(server) { NSApplication.shared.run() }

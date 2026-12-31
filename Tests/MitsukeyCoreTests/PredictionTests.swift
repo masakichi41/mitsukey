@@ -190,7 +190,8 @@ import Testing
         r.predicts = { _ in [Choice(Rig.words("よろしく"))] }
         r.type("yoro")
         r.pause()
-        #expect(r.rows.first == "よろしくお願いします" && r.rows.contains("よろしく"), "\(r.rows)")
+        #expect(r.rows.first == "よろしくお願いします", "\(r.rows)")
+        #expect(r.rows.contains("よろしく"), "\(r.rows)")
     }
 
     /// 開始位置が同じなら不確かな箇所の候補と一緒に出し、語の途中では予測を先にする

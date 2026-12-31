@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import os
 
 /// 変換の遅延と変換エンジンの停止の記録で、入力した文字、読み、アプリ名は含めない
 public struct HealthEvent: Sendable, Equatable {
@@ -155,26 +156,42 @@ public enum Health: Sendable, Equatable {
 
 /// キー入力を遅らせないよう、計測と書き込みは優先度の低いキューで行う
 public final class HealthLog: @unchecked Sendable {
-    public static let folder = URL.applicationSupportDirectory.appending(path: "Mitsukey/Health"), name = "events.tsv"
+    public static let folder = SupportFolder.health, name = "events.tsv"
     static let maximumEvents = 500, maximumAgeInDays = 14.0
     private let folder: URL
+    private let clock: @Sendable () -> Date
+    private let measure: @Sendable () -> MacLoad
+    private let lateDelay: Double
     private let queue = DispatchQueue(label: "mitsukey.health", qos: .utility)
     // 以下は queue の中だけで使う
     private var events: [HealthEvent] = [], isLoaded = false, isWaiting = false
 
-    public init(_ folder: URL = HealthLog.folder) { self.folder = folder }
+    public convenience init(_ folder: URL = HealthLog.folder) {
+        self.init(folder, now: { Date() }, measure: { MacLoad.measure() })
+    }
+
+    /// テストでは、時刻、負荷の計測、遅延をまとめて保存するまでの秒数を差し替える
+    init(
+        _ folder: URL, now: @escaping @Sendable () -> Date, measure: @escaping @Sendable () -> MacLoad,
+        lateDelay: Double = 2
+    ) {
+        self.folder = folder
+        clock = now
+        self.measure = measure
+        self.lateDelay = lateDelay
+    }
 
     public func add(_ kind: HealthEvent.Kind, _ engine: EngineKind) {
-        let now = Date()
+        let now = clock()
         queue.async { [self] in
             load()
             if kind == .late, let last = events.last, last.kind == .late, now.timeIntervalSince(last.date) < 1 {
                 return
             }
-            events.append(HealthEvent(date: now, kind: kind, engine: engine, load: .measure()))
+            events.append(HealthEvent(date: now, kind: kind, engine: engine, load: measure()))
             guard !isWaiting else { return }
             isWaiting = true
-            queue.asyncAfter(deadline: .now() + (kind == .late ? 2 : 0)) { [self] in
+            queue.asyncAfter(deadline: .now() + (kind == .late ? lateDelay : 0)) { [self] in
                 isWaiting = false
                 save()
             }
@@ -188,12 +205,14 @@ public final class HealthLog: @unchecked Sendable {
     }
 
     private func save() {
+        let now = clock()
         events = Array(
-            events.filter { $0.date.timeIntervalSinceNow > -Self.maximumAgeInDays * 86_400 }.suffix(Self.maximumEvents))
-        try? FileManager.default.createDirectory(
-            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try? Data((events.map(\.text).joined(separator: "\n") + "\n").utf8).write(
-            to: folder.appending(path: Self.name), options: .atomic)
+            events.filter { $0.date.timeIntervalSince(now) > -Self.maximumAgeInDays * 86_400 }.suffix(
+                Self.maximumEvents))
+        do {
+            try SupportFolder.write(
+                events.map(\.text).joined(separator: "\n") + "\n", to: folder.appending(path: Self.name))
+        } catch { Logger(category: "health").error("稼働記録を保存できません \(error, privacy: .public)") }
     }
 
     /// テスト用

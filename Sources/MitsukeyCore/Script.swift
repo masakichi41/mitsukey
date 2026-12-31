@@ -60,7 +60,25 @@ extension String {
 }
 
 extension Character {
+    /// ゝ や濁点などの記号を含む、ひらがなのブロック全体
     var isHiragana: Bool { unicodeScalars.allSatisfy { (0x3041..<0x30A0).contains($0.value) } }
+    /// 読みと1文字ずつ対応する ぁ〜ゖ だけ（isHiragana より狭い）
+    var isHiraganaLetter: Bool { (0x3041...0x3096).contains(v) }
+    var isKatakanaLetter: Bool { (0x30A1...0x30F6).contains(v) }
+    var isKatakanaLike: Bool { isKatakanaLetter || self == "ー" }
+    var hiragana: Character { isKatakanaLetter ? Character(Unicode.Scalar(v - 0x60)!) : self }
+    private var v: UInt32 { unicodeScalars.first!.value }
+
+    /// 記号と数字の全角と半角を入れ替える
+    var withOtherWidth: Character {
+        guard let v = unicodeScalars.first?.value, unicodeScalars.count == 1, !isLetter else { return self }
+        switch v {
+        case 0x21...0x7E: return Character(Unicode.Scalar(v + 0xFEE0)!)
+        case 0xFF01...0xFF5E: return Character(Unicode.Scalar(v - 0xFEE0)!)
+        default: return self
+        }
+    }
+
     var isLatinLetter: Bool { isASCII && isLetter }
     var isBreakPunctuation: Bool { "！？「」…".contains(self) || Punctuation.isMark(self) }
     var isBracket: Bool { "「」『』（）【】［］〈〉《》〔〕｛｝“”‘’()[]{}".contains(self) }

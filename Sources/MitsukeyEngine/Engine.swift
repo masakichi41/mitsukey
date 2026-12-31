@@ -38,8 +38,9 @@ public final class Engine: @unchecked Sendable {
     public init(models: [URL], learning: URL) {
         self.models = models
         self.learning = learning
-        try? FileManager.default.createDirectory(
-            at: learning, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        do { try SupportFolder.create(learning) } catch {
+            Logger(category: "backend").error("変換学習のフォルダを作成できません \(error, privacy: .public)")
+        }
     }
 
     private func model(_ name: String) -> URL {
@@ -48,7 +49,7 @@ public final class Engine: @unchecked Sendable {
     }
 
     public func configure(
-        kind: EngineKind, words: [UserWord], learns: Bool, showsEmoji: Bool = true, usesWords: Bool = true,
+        kind: EngineKind, words: [UserWord], learns: Bool, showsEmoji: Bool, usesWords: Bool,
         completion: @escaping @Sendable (Bool) -> Void
     ) {
         let changed = state.withLock { s -> Bool in
