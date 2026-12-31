@@ -2,52 +2,6 @@
 extension Session {
     // MARK: 候補の収集
 
-    public mutating func fired(_ timer: Timer, token: Int) -> [Effect] {
-        switch timer {
-        case .lull:
-            guard token == self.token else { return [] }
-            // 文の途中では続きがすでにあるため予測しない
-            wantsPrediction = options.predicts && !isAfterDelete && segmentsAfterEdit.isEmpty
-            // 読みモデルを順番に使うため、訂正を先に依頼する（入力ミスの場合は予測が役に立たない）
-            return askFix() + askPrediction() + [.timer(.pause, token: token)]
-        case .pause where isOpen:
-            // 子音の入力途中はカーソルを残す
-            guard token == self.token, isOpenChanged, editedPreview == nil, wait == nil,
-                buffer.pending.isEmpty || buffer.pending == "n"
-            else { return [] }
-            var s = self
-            s.isRehearsing = true
-            rehearsal = [s]
-            return rehearse { _ in [] }
-        case .pause:
-            guard token == self.token, !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, !isPaused else {
-                return []
-            }
-            isPaused = true
-            takeHeld()
-            let fix = askFix()
-            if convertsRomaji || isMixedCurrent {
-                if let m = mixed, m.keys == buffer.typed, buffer.pending.isEmpty { mixedShown = m }
-                suggestKeys()
-                return (takeEarlyFix() ?? []) + fix
-            }
-            // 文節を削除した直後は削除前の変換が残っているため、現在の読みで選び直す
-            if let l = live, l.candidates.first?.reading != l.reading {
-                live = nil
-                guard let c = conversion(buffer.kana) else { return ask(buffer.kana) }
-                return apply(c)
-            }
-            // 削除の直後は編集中とみなして表示を変えない（Apple の日本語入力と同じ）
-            if !isAfterDelete { relax() }
-            wantsSuggestion = !isAfterDelete
-            return suggest() + fix
-        case .wait:
-            guard token == waitToken, wait != nil else { return [] }
-            miss()
-            return giveUp()
-        }
-    }
-
     /// 訂正、Place の候補、続きの予測の順に集める（1つのウィンドウには同じ箇所の候補だけを出す）
     /// 続きの入力を待たせないよう、変換の依頼は1件ずつ行う
     mutating func suggest() -> [Effect] {
@@ -328,11 +282,5 @@ extension Session {
         list = Popup(rows: above + rows, selected: nil, first: above.count, offset: offset(of: focus))
         list!.isSuggestion = true
         select(above.count)
-    }
-
-    func join(_ s: [Segment]) -> Segment {
-        var keys = s[0].keys
-        for x in s.dropFirst() { keys.append(x.keys) }
-        return Segment(keys: keys, words: s.flatMap(\.words))
     }
 }
