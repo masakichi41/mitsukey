@@ -1,16 +1,16 @@
 import AppKit
 import Carbon
 import MitsukeyCore
+import MitsukeyLink
 
 final class KeyRecorder {
     enum Outcome {
         case pressed(Shortcut)
-        case refused(Shortcut.Refusal)
+        case refused
         /// macOS のショートカットと重複しているが、🌐 キーとの組み合わせと区別できない場合がある
         case taken(Shortcut)
         /// 修飾キーだけが届いた場合で、macOS かほかのアプリがキーを使用しているとみられる
-        /// 値は、同じ修飾キーを使う macOS のショートカット
-        case missing([Shortcut])
+        case missing
         /// 修飾キーなしの return、delete、esc で、キーボードだけで操作を完了できるようにする
         case confirmed, cleared, cancelled
     }
@@ -36,11 +36,11 @@ final class KeyRecorder {
                 }
                 switch Shortcut.read(KeyPress(code: e.keyCode, flags)) {
                 case .success(let s): done(SystemShortcuts.all.contains(s) ? .taken(s) : .pressed(s))
-                case .failure(let r): done(.refused(r))
+                case .failure: done(.refused)
                 }
             } else if flags.isEmpty {
                 if held.contains(.control) || held.contains(.option) {
-                    done(.missing(SystemShortcuts.all.filter { $0.flags == self.held }))
+                    done(.missing)
                 }
                 held = []
             } else {
@@ -62,14 +62,9 @@ extension Shortcut {
         function != nil
             || ["left", "right", "up", "down", "home", "end", "pageup", "pagedown", "forwarddelete"].contains(name)
     }
-    fileprivate var flags: NSEvent.ModifierFlags {
-        [control ? .control : [], option ? .option : [], shift ? .shift : []]
-    }
 }
 
 extension KeyPress {
-    init(_ e: NSEvent) { self.init(code: e.keyCode, e.modifierFlags) }
-
     fileprivate init(code: UInt16, _ m: NSEvent.ModifierFlags) {
         self.init(
             code: code, shift: m.contains(.shift), control: m.contains(.control), option: m.contains(.option),
@@ -78,8 +73,7 @@ extension KeyPress {
 
     /// 未確定文字列の入力中は IME が配列を ABC に固定するため、現在の配列ではなく ABC で変換する
     private static func letter(_ code: UInt16) -> Character? {
-        guard let abc, let p = TISGetInputSourceProperty(abc, kTISPropertyUnicodeKeyLayoutData) else { return nil }
-        let data = Unmanaged<CFData>.fromOpaque(p).takeUnretainedValue() as Data
+        guard let data: Data = abc?.value(kTISPropertyUnicodeKeyLayoutData) else { return nil }
         var dead: UInt32 = 0
         var n = 0
         var out = [UniChar](repeating: 0, count: 4)
@@ -90,9 +84,9 @@ extension KeyPress {
         }
         return status == noErr && n == 1 ? Character(UnicodeScalar(out[0]) ?? " ") : nil
     }
-    private static let abc =
-        (TISCreateInputSourceList([kTISPropertyInputSourceID: "com.apple.keylayout.ABC"] as CFDictionary, true)?
-        .takeRetainedValue() as? [TISInputSource])?.first
+    private static let abc = InputSources.list(
+        [kTISPropertyInputSourceID: "com.apple.keylayout.ABC"], includingDisabled: true
+    ).first
 }
 
 /// macOS が使用し、IME に届かないキー（ほかのアプリが使用するキーは取得できない）

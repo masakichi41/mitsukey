@@ -3,7 +3,7 @@ import MitsukeyLink
 import SwiftUI
 
 @Observable final class KeyEditor {
-    private(set) var bindings = KeyBindings(Host.store)
+    private(set) var bindings = KeyBindings(IME.store)
     private(set) var recording: KeyAction?
     private(set) var notice: String?
     /// 重複しているため、割り当ての確認を待っているキー
@@ -31,14 +31,14 @@ import SwiftUI
     func reset() {
         stop()
         bindings = KeyBindings()
-        bindings.save(to: Host.store)
+        bindings.save(to: IME.store)
     }
 
     func set(_ s: Shortcut?) {
         guard let a = recording else { return }
         stop()
         bindings[a] = s
-        bindings.save(to: Host.store)
+        bindings.save(to: IME.store)
         if s?.mayNotArrive == true { say("⌥を含むキーはGhosttyなど一部のアプリで使用できません") }
     }
 
@@ -86,32 +86,14 @@ struct KeysPane: View {
     @State private var fixed: [String] = []
 
     var body: some View {
-        VStack(spacing: 0) {
+        // システム設定で切り替えキーを変更した場合に反映されるよう、表示のたびに読む
+        let groups = ShortcutGuide.settings()
+        return VStack(spacing: 0) {
             KeyboardPicture(bindings: editor.bindings, focus: focus, fixed: fixed, recording: editor.recording)
+            // 左の列に変換と確定、右の列に編集と文字種を並べる
             HStack(alignment: .top, spacing: 56) {
-                list([
-                    (
-                        "変換",
-                        [
-                            .fixed("次の候補", "space", ["space"]), .fixed("文節の区切りを変更", "⇧←  ⇧→", ["←", "→", "⇧"]),
-                            .action(.whole), .fixed("変換を取り消す", "esc", ["esc"]),
-                        ]
-                    ),
-                    (
-                        "確定",
-                        [.fixed("確定", "return", ["return"])] + commits + [.action(.reconvert)]
-                    ),
-                ])
-                list([
-                    (
-                        "編集",
-                        [
-                            .fixed("文節を選択", "←  →", ["←", "→"]), .action(.back), .action(.forward),
-                            .action(.deleteClause),
-                        ]
-                    ),
-                    ("文字種", [.action(.hiragana), .action(.katakana), .action(.wideRoman), .action(.roman)]),
-                ])
+                list(Array(groups.prefix(2)))
+                list(Array(groups.suffix(2)))
             }
             .padding(.top, 16)
             footer.frame(height: 24).padding(.top, 14)
@@ -120,22 +102,7 @@ struct KeysPane: View {
         .onDisappear { editor.stop() }
     }
 
-    /// US 配列には英数キーとかなキーがないため、入力ソースの切り替えと再変換のキーを案内する
-    private var commits: [Item] {
-        let away = SwitchKeys.current.away.map { Item.fixed("確定して英字入力", $0.joined(), $0.map { $0 == "🌐" ? "fn" : $0 }) }
-        return [
-            away, KeyLayout.detected == .jis ? .fixed("確定を取り消す", "かな 2回", ["かな"]) : .same("確定を取り消す", .reconvert),
-        ].compactMap(\.self)
-    }
-
-    private enum Item {
-        case action(KeyAction)
-        /// 変更できる操作と、同じキーで行う操作
-        case same(String, KeyAction)
-        case fixed(String, String, [String])
-    }
-
-    private func list(_ groups: [(title: String, items: [Item])]) -> some View {
+    private func list(_ groups: [ShortcutGuide.Group]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(groups.enumerated()), id: \.offset) { i, g in
                 Text(g.title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).frame(

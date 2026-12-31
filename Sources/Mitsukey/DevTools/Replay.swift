@@ -3,8 +3,28 @@ import InputMethodKit
 import MitsukeyCore
 import MitsukeyLink
 
+// 使い方: Mitsukey.app/Contents/MacOS/Mitsukey --replay <場面のファイル>
+// 環境変数 WORDS を指定すると、システム設定のユーザ辞書も読み込む
+//
+// 場面のファイルは1行に「名前<TAB>手順」で、# で始まる行は読み飛ばす
+// 手順は空白で区切り、次のものを並べる
+//   t:<文字列>       1文字ずつ打つ（間隔は gap）
+//   gap:<ミリ秒>     t: の打鍵の間隔（初期値 90）
+//   w:<ミリ秒>       待つ
+//   ctx:<文字列>     入力欄にある文字列を設定し、末尾にカーソルを置く
+//   sel:<位置>,<長さ> 入力欄の選択範囲
+//   <キー>           SP RET TAB BS ESC L R D U PGUP PGDN HOME END F6〜F10 KANA か1文字
+//                    S- C- O- を前に付けると shift、control、option を押す
+//                    ! を前に付けると、前の操作から間を空けずに押す
+//   EISU             英数キー（確定して ABC に切り替わった状態にする）
+//   STAP             shift だけを押して離す
+//   TAKEN MUTE NOMARK  アプリ側の特殊な挙動（press(named:) のコメントを参照）
+// 上記以外で「:」を含む手順は読み飛ばす
+//
+// 出力は1行に「経過ミリ秒<TAB>直前のキー<TAB>種類<TAB>内容」で、種類は
+// 場面、表示（未確定文字列）、確定、候補、命令（IME が処理しなかったキー）、本文、遅い打鍵、不明
+
 /// 画面を使わずに InputController へキー入力を送り、クライアントへの表示と確定を出力する
-/// 入力は1行に「名前<TAB>手順」
 final class Replay {
     private let client = FakeClient()
     private var controller: InputController!
@@ -76,6 +96,10 @@ final class Replay {
                 client.selection = NSRange(location: client.text.length, length: 0)
             } else if raw.hasPrefix("sel:") {
                 let v = raw.dropFirst(4).split(separator: ",").compactMap { Int($0) }
+                guard v.count == 2 else {
+                    note("不明", raw)
+                    continue
+                }
                 client.selection = NSRange(location: v[0], length: v[1])
             } else if raw.contains(":") || raw == "classes" {
                 continue
@@ -166,7 +190,7 @@ final class Replay {
     private func press(_ c: Character, _ flags: NSEvent.ModifierFlags = []) {
         var flags = flags
         if c.isUppercase { flags.insert(.shift) }
-        let shifted = Swift.Dictionary(uniqueKeysWithValues: zip("!@#$%^&*()_+{}|:\"<>?~", "1234567890-=[]\\;',./`"))
+        let shifted = Dictionary(uniqueKeysWithValues: zip("!@#$%^&*()_+{}|:\"<>?~", "1234567890-=[]\\;',./`"))
         if shifted[c] != nil { flags.insert(.shift) }
         let base = shifted[c] ?? Character(c.lowercased())
         guard let code = Self.letters[base] else {

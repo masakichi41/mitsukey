@@ -6,9 +6,10 @@ import os
 /// XPC サービスの変換エンジンに接続し、クラッシュやハングの際は再起動する
 /// どのスレッドからも呼び出せ、応答は専用のキューで届く
 public final class EngineClient: @unchecked Sendable {
-    public static let service = "dev.masakichi41.inputmethod.Mitsukey.Engine"
+    /// App/Engine-Info.plist の CFBundleIdentifier と同じ値にする
+    public static let service = AppID.host + ".Engine"
 
-    public struct Settings: Sendable, Equatable {
+    public struct Configuration: Sendable, Equatable {
         public var kind = EngineKind.nano
         public var words: [UserWord] = []
         public var learns = true
@@ -19,7 +20,7 @@ public final class EngineClient: @unchecked Sendable {
     }
 
     private struct State {
-        var settings = Settings()
+        var settings = Configuration()
         var session: XPCSession?
         /// 再起動のたびに増やし、古い接続からの応答や失敗を区別する
         var epoch = 0
@@ -40,7 +41,7 @@ public final class EngineClient: @unchecked Sendable {
     private static let hangLimit = 3.0, loadLimit = 20.0
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
     private let queue = DispatchQueue(label: "mitsukey.link", qos: .userInteractive)
-    private let log = Logger(subsystem: "dev.masakichi41.inputmethod.Mitsukey", category: "engine")
+    private let log = Logger(category: "engine")
 
     /// 変換エンジンの停止時と復帰時に呼ぶ
     private let onHealthEvent: @Sendable (HealthEvent.Kind, EngineKind) -> Void
@@ -53,7 +54,7 @@ public final class EngineClient: @unchecked Sendable {
         self.tally = tally
     }
 
-    public func start(_ settings: Settings) {
+    public func start(_ settings: Configuration) {
         let isNew = state.withLockUnchecked { s -> Bool in
             defer { s.settings = settings }
             // 読み込み中は、ハングとみなすまでの時間を長くする（loadLimit）

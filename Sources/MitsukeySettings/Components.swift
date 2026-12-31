@@ -1,8 +1,20 @@
+import MitsukeyLink
 import SwiftUI
 
 extension View {
     /// 「視差効果を減らす」が有効な場合は、移動や拡大を使わず短いフェードにする
     func settles<V: Equatable>(_ value: V) -> some View { modifier(Settles(value: value)) }
+
+    /// 設定をまとめる角丸の枠
+    func boxed() -> some View {
+        background(BoxFill(), in: .rect(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Rim(), lineWidth: 0.5) }
+    }
+}
+
+extension AppStorage where Value == Bool {
+    /// IME 本体と共有する設定で、未設定の場合は旧設定名の値か初期値になる
+    init(_ item: Switch) { self.init(wrappedValue: item.initial(in: IME.store), item.key, store: IME.store) }
 }
 
 private struct Settles<V: Equatable>: ViewModifier {
@@ -62,8 +74,7 @@ struct Box<Content: View>: View {
                 }
             }
         }
-        .background(BoxFill(), in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Rim(), lineWidth: 0.5) }
+        .boxed()
     }
 }
 

@@ -33,8 +33,8 @@ struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var isCalm
     @Environment(\.colorSchemeContrast) private var contrast
     @AppStorage("pane") private var last = Pane.dictionary
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
-    @AppStorage(UpdateStatus.key, store: Host.store) private var update: UpdateStatus?
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(UpdateStatus.key, store: IME.store) private var update: UpdateStatus?
     @State private var picked: Pane?
     @State private var fit = WindowFit()
 
@@ -80,8 +80,7 @@ struct SettingsView: View {
     }
 
     private func judge(_ now: Date) -> Health {
-        Health.judge(
-            model.events, engine: EngineKind.hasMedium ? EngineKind(rawValue: engine) ?? .nano : .nano, now: now)
+        Health.judge(model.events, engine: .current(saved: engine), now: now)
     }
 
     /// アップデートは、ユーザーの操作が必要な場合だけ通知する
@@ -89,7 +88,7 @@ struct SettingsView: View {
         switch p {
         case .engine where health != .fine: .orange
         case .general where !model.isAdded: .orange
-        case .general where Host.canUpdate && update?.seen(from: Host.version).state == .available:
+        case .general where IME.canUpdate && update?.seen(from: IME.version).state == .available:
             .blue
         default: nil
         }
@@ -124,49 +123,16 @@ struct SettingsView: View {
     }
 }
 
-final class WindowFit {
-    weak var window: NSWindow? {
-        didSet {
-            guard let window else { return }
-            window.styleMask.remove(.resizable)
-            window.standardWindowButton(.zoomButton)?.isEnabled = false
-            // 中身の高さは、ウィンドウの生成前に決まることがある
-            if let size { resize(to: size, isCalm: true) }
-        }
-    }
-    private var size: CGSize?, isShown = false
+struct PaneContent: View {
+    let pane: Pane, health: Health
 
-    func resize(to new: CGSize, isCalm: Bool) {
-        size = new
-        guard let window, new.height > 0 else { return }
-        var f = window.frame
-        let target = window.frameRect(forContentRect: NSRect(origin: .zero, size: new)).size
-        defer { isShown = true }
-        guard abs(target.height - f.height) > 0.5 || abs(target.width - f.width) > 0.5 else { return }
-        f.origin.y -= target.height - f.height
-        f.size = target
-        if let screen = window.screen?.visibleFrame, f.minY < screen.minY {
-            f.origin.y = min(screen.minY, screen.maxY - f.height)
-        }
-        guard isShown, !isCalm else { return window.setFrame(f, display: true) }
-        NSAnimationContext.runAnimationGroup { c in
-            c.duration = 0.2
-            c.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            window.animator().setFrame(f, display: true)
+    var body: some View {
+        switch pane {
+        case .input: InputPane()
+        case .keys: KeysPane()
+        case .engine: EnginePane(health: health)
+        case .general: GeneralPane()
+        case .dictionary: DictionaryPane()
         }
     }
-}
-
-struct WindowReader: NSViewRepresentable {
-    let found: (NSWindow) -> Void
-    final class Reader: NSView {
-        var found: (NSWindow) -> Void = { _ in }
-        override func viewDidMoveToWindow() { if let window { found(window) } }
-    }
-    func makeNSView(context: Context) -> Reader {
-        let v = Reader()
-        v.found = found
-        return v
-    }
-    func updateNSView(_ v: Reader, context: Context) {}
 }

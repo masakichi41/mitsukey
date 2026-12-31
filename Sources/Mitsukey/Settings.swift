@@ -21,9 +21,7 @@ enum Settings {
     private(set) static var bindings = KeyBindings(store)
     static func reloadBindings() { bindings = KeyBindings(store) }
     static var engine: EngineKind {
-        get {
-            store.string(forKey: EngineKind.key) == EngineKind.medium.rawValue && EngineKind.hasMedium ? .medium : .nano
-        }
+        get { .current(in: store) }
         set { store.set(newValue.rawValue, forKey: EngineKind.key) }
     }
 
@@ -40,8 +38,8 @@ enum Settings {
         return o
     }
 
-    static var link: EngineClient.Settings {
-        var s = EngineClient.Settings()
+    static var link: EngineClient.Configuration {
+        var s = EngineClient.Configuration()
         s.kind = engine
         s.words = Shared.words.words
         s.usesWords = isOn(.usesDictionary)

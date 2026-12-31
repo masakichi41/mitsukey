@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import os
 
 /// 変換の遅延と変換エンジンの停止の記録で、入力した文字、読み、アプリ名は含めない
 public struct HealthEvent: Sendable, Equatable {
@@ -155,7 +156,7 @@ public enum Health: Sendable, Equatable {
 
 /// キー入力を遅らせないよう、計測と書き込みは優先度の低いキューで行う
 public final class HealthLog: @unchecked Sendable {
-    public static let folder = URL.applicationSupportDirectory.appending(path: "Mitsukey/Health"), name = "events.tsv"
+    public static let folder = SupportFolder.health, name = "events.tsv"
     static let maximumEvents = 500, maximumAgeInDays = 14.0
     private let folder: URL
     private let queue = DispatchQueue(label: "mitsukey.health", qos: .utility)
@@ -190,10 +191,10 @@ public final class HealthLog: @unchecked Sendable {
     private func save() {
         events = Array(
             events.filter { $0.date.timeIntervalSinceNow > -Self.maximumAgeInDays * 86_400 }.suffix(Self.maximumEvents))
-        try? FileManager.default.createDirectory(
-            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try? Data((events.map(\.text).joined(separator: "\n") + "\n").utf8).write(
-            to: folder.appending(path: Self.name), options: .atomic)
+        do {
+            try SupportFolder.write(
+                events.map(\.text).joined(separator: "\n") + "\n", to: folder.appending(path: Self.name))
+        } catch { Logger(category: "health").error("稼働記録を保存できません \(error, privacy: .public)") }
     }
 
     /// テスト用

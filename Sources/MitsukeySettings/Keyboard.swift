@@ -70,7 +70,7 @@ struct KeyboardPicture: View {
     /// 強調表示する、割り当てを変更できないキー
     var fixed: [String] = []
     var recording: KeyAction?
-    var layout = KeyLayout.detected
+    private let layout = KeyLayout.detected
     @Environment(\.colorSchemeContrast) private var contrast
     private let unit: CGFloat = 34, gap: CGFloat = 4
 

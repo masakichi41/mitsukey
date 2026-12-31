@@ -32,8 +32,7 @@ struct EnginePane: View {
                 }
                 .buttonStyle(.plain).accessibilityValue(isOpen ? "開いています" : "閉じています")
             }
-            .background(BoxFill(), in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Rim(), lineWidth: 0.5) }
+            .boxed()
             .settles(isOpen)
             .onChange(of: health) { if health != .fine { isOpen = true } }
             if EngineKind.hasMedium {
@@ -50,7 +49,7 @@ struct EnginePane: View {
 private struct HealthRow: View {
     let health: Health
     @Environment(SettingsModel.self) private var model
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
     @State private var isRestarting = false
 
     var body: some View {
@@ -66,7 +65,7 @@ private struct HealthRow: View {
             Spacer(minLength: 8)
             switch health {
             case .stopped: Button("診断情報を書き出す…") { model.exportDiagnostics() }.buttonStyle(.borderedProminent)
-            case .slow where EngineKind.hasMedium && engine == EngineKind.medium.rawValue:
+            case .slow where EngineKind.current(saved: engine) == .medium:
                 Button("標準モデルに切り替え") { engine = EngineKind.nano.rawValue }.buttonStyle(.borderedProminent)
             case .fine, .slow: EmptyView()
             }
@@ -95,9 +94,9 @@ private struct HealthRow: View {
 
     private func restart() {
         Task {
-            guard await Ask.restart() else { return }
+            guard await Confirm.restart() else { return }
             isRestarting = true
-            do { try await Host.restart() } catch { model.failure = error.localizedDescription }
+            do { try await IME.restart() } catch { model.failure = error.localizedDescription }
             isRestarting = false
         }
     }
@@ -105,10 +104,10 @@ private struct HealthRow: View {
 
 private struct TallyTable: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
 
     var body: some View {
-        let kind = EngineKind.hasMedium ? EngineKind(rawValue: engine) ?? .nano : .nano
+        let kind = EngineKind.current(saved: engine)
         let all = [("24時間", 24), ("7日", 7 * 24), ("全体", nil)].map { ($0.0, model.tally.sum(kind, hours: $0.1)) }
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
@@ -162,7 +161,7 @@ private struct RateInfo: View {
 }
 
 private struct ModelBlock: View {
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
 
     var body: some View {
         Box {

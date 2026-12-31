@@ -4,12 +4,11 @@ import MitsukeyCore
 import MitsukeyEngine
 import MitsukeyLink
 import XPC
+import os
 
-let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("Mitsukey")
 // 配布用のビルドはモデルを同梱し、無い場合は手動で配置したものを使う
 let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models")
-let engine = Engine(models: [bundled, support.appendingPathComponent("Models")], learning: LearningFiles.folder)
+let engine = Engine(models: [bundled, SupportFolder.models], learning: LearningFiles.folder)
 
 @Sendable func handle(_ request: Request, reply: @escaping @Sendable (Reply) -> Void) {
     switch request {
@@ -43,7 +42,6 @@ let engine = Engine(models: [bundled, support.appendingPathComponent("Models")],
         reply(.done)
     // テスト用
     case .fault(.crash): abort()
-    case .fault(.hang): Thread.sleep(forTimeInterval: 60)
     }
 }
 
@@ -56,7 +54,11 @@ xpc_transaction_begin()
 let replies = DispatchQueue(label: "mitsukey.engine.replies", qos: .userInteractive)
 let listener = try XPCListener(service: EngineClient.service) { request in
     request.accept { (message: XPCReceivedMessage) -> (any Encodable)? in
-        guard let r = try? message.decode(as: Request.self) else { return nil }
+        guard let r = try? message.decode(as: Request.self) else {
+            // 応答しないと IME 本体が停止とみなして再起動するため、原因を残す
+            Logger(category: "service").error("依頼を解釈できません")
+            return nil
+        }
         let pending = Pending(message: message)
         return message.handoffReply(to: replies) { handle(r) { pending.message.reply($0) } }
     }
