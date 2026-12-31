@@ -97,9 +97,9 @@ extension Session {
 
     var finalReading: String? {
         guard !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, !convertsRomaji, !isMixedCurrent,
-            buffer.pending.isEmpty || buffer.pending == "n"
+            !buffer.hasHalfConsonant
         else { return nil }
-        let r = buffer.kana + (buffer.pending == "n" ? "ん" : "")
+        let r = buffer.kanaWithFinalN
         return r.count > 1 ? r : nil
     }
 

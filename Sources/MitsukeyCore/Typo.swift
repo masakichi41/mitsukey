@@ -95,11 +95,11 @@ public enum Typo {
                 hi += 1
                 keys[spans[hi].keys].forEach { b.insert($0) }
             }
-            guard b.pending.isEmpty || b.pending == "n", !b.hasStrayLetters, !b.isLatin,
+            guard !b.hasHalfConsonant, !b.hasStrayLetters, !b.isLatin,
                 strays.allSatisfy({ lo <= $0 && $0 <= hi })
             else { return }
             let r =
-                original[..<spans[lo].kana] + Array(b.kana + (b.pending == "n" ? "ん" : ""))
+                original[..<spans[lo].kana] + Array(b.kanaWithFinalN)
                 + (hi + 1 < spans.count ? original[spans[hi + 1].kana...] : [])
             guard seen.insert(String(r)).inserted else { return }
             let head = zip(r, original).prefix { $0 == $1 }.count

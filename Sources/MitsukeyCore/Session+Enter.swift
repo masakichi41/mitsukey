@@ -45,7 +45,7 @@ extension Session {
             if composed.text != before { wantsChange = false }
             return arrive() ?? showCandidates()
         }
-        if !buffer.pending.isEmpty, buffer.pending != "n", !convertsRomaji {
+        if buffer.hasHalfConsonant, !convertsRomaji {
             let t = buffer.takePending()
             trailing = Segment(kana: t)
         }
@@ -135,7 +135,7 @@ extension Session {
     /// 表示どおりの文節（入力途中の子音は除く）
     func seen() -> [Segment] {
         var s = self
-        if !s.buffer.pending.isEmpty, s.buffer.pending != "n" { _ = s.buffer.takePending() }
+        if s.buffer.hasHalfConsonant { _ = s.buffer.takePending() }
         return s.visibleSegments()
     }
 
@@ -276,7 +276,7 @@ extension Session {
     mutating func change(_ p: Place, rows: [Choice] = []) -> [Effect] {
         let old = join(Array(p.clauses[p.range]))
         var from = Choice(old.words)
-        if !buffer.pending.isEmpty, buffer.pending != "n" {
+        if buffer.hasHalfConsonant {
             let t = buffer.takePending()
             let extra = Word(t.kana, t.kana)
             // 入力途中の子音（会議k）は候補を選ぶと捨て、↑で戻ると復元する

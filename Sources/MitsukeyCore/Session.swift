@@ -417,7 +417,7 @@ public struct Session: Sendable {
         case .pause where isOpen:
             // 子音の入力途中はカーソルを残す
             guard token == self.token, isOpenChanged, editedPreview == nil, wait == nil,
-                buffer.pending.isEmpty || buffer.pending == "n"
+                !buffer.hasHalfConsonant
             else { return [] }
             var s = self
             s.isRehearsing = true

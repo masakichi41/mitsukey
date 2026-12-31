@@ -88,7 +88,7 @@ extension Session {
     /// 子音の入力途中は続きを絞り込めないため予測しない
     mutating func askPrediction() -> [Effect] {
         guard wantsPrediction, !isConverting, !isEditingKana, kanaFrom == nil, !buffer.isLatin, buffer.isCursorAtEnd,
-            buffer.pending.isEmpty || buffer.pending == "n"
+            !buffer.hasHalfConsonant
         else { return [] }
         func past(_ typed: String) -> [Choice] {
             phrases.continuing(typed, limit: 2, without: options.hidden).map { Choice($0) }
@@ -171,7 +171,7 @@ extension Session {
     }
 
     /// 入力の停止時に変換する読み（末尾の n は「ん」とみなす）
-    var pausedReading: String { buffer.kana + (buffer.pending == "n" ? "ん" : "") }
+    var pausedReading: String { buffer.kanaWithFinalN }
 
     /// 届いた訂正をサジェストウィンドウの先頭に出す（入力中の表示は変えない）
     public mutating func corrected(_ fix: Typo.Fix, keys: String, left: String) -> [Effect] {
@@ -231,7 +231,7 @@ extension Session {
         let corrected = shownFix.map { Typo.keys($0, from: start, fullWidthDigits: options.fullWidthDigits) }
         // 入力途中の子音（会議k）は候補を選ぶと捨て、↑で戻ると復元する
         var extra = ""
-        if !buffer.pending.isEmpty, buffer.pending != "n", corrected == nil, !convertsRomaji {
+        if buffer.hasHalfConsonant, corrected == nil, !convertsRomaji {
             extra = buffer.takePending().kana
         }
         buffer.flush()

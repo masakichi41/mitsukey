@@ -20,7 +20,7 @@ extension Session {
     mutating func gatherShown() -> [Effect] {
         let isKana = isEditingKana
         if isEditingKana { buffer.moveCursorToEnd() }
-        let half = !convertsRomaji && !buffer.pending.isEmpty && buffer.pending != "n" ? buffer.takePending() : nil
+        let half = !convertsRomaji && buffer.hasHalfConsonant ? buffer.takePending() : nil
         var shown =
             (convertsRomaji || isMixedCurrent ? mixedPieces : nil).map { convertedSegments + $0 } ?? visibleSegments()
         // 削除でかなに戻した箇所を未変換のまま残すと、確定時に漢字に変わる

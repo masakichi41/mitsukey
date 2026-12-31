@@ -155,7 +155,7 @@ extension Session {
 
     /// 編集を始めずに削除や入力をした箇所も、前後とつないで変換し直す
     mutating func rejoinEdit() -> Bool {
-        guard isEditing, opened == nil, !buffer.isLatin, buffer.pending.isEmpty || buffer.pending == "n" else {
+        guard isEditing, opened == nil, !buffer.isLatin, !buffer.hasHalfConsonant else {
             return false
         }
         let all = visibleSegments()[editStart...]

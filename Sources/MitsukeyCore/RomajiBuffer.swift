@@ -57,6 +57,10 @@ public struct RomajiBuffer: Sendable, Equatable {
     var hasStrayLetters: Bool { before.contains(where: \.isStray) || after.contains(where: \.isStray) }
     var cursor: Int { before.reduce(0) { $0 + $1.kana.count } }
     var isCursorAtEnd: Bool { after.isEmpty }
+    /// 入力途中の子音が残っている（末尾の n は「ん」になるため数えない）
+    var hasHalfConsonant: Bool { !pending.isEmpty && pending != "n" }
+    /// 末尾の n を「ん」とみなした読み
+    var kanaWithFinalN: String { kana + (pending == "n" ? "ん" : "") }
 
     public mutating func insert(_ ch: Character) {
         if ch.isASCII, ch.isUppercase {
