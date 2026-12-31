@@ -1,11 +1,9 @@
 import AppKit
-import Carbon
-import MitsukeyCore
 import MitsukeyLink
 
 /// 同梱元の IME 本体（設定アプリは Contents/Helpers/ にある）
-enum Host {
-    private static let app = HostApp.enclosing
+enum IME {
+    static let app = HostApp.enclosing
     static let url = app.url
     private static let info = Bundle(url: url)?.infoDictionary ?? [:]
     static let id = info["CFBundleIdentifier"] as? String ?? ""
@@ -16,44 +14,8 @@ enum Host {
     private static var isRenewing = false
     static let store = UserDefaults(suiteName: id) ?? .standard
 
-    static var isEnabled: Bool { sources.contains(where: \.isSelectable) }
-    private static var sources: [TISInputSource] { InputSources.list([kTISPropertyBundleID: id]) }
-
-    /// 初回はシステムがユーザーに許可を求めるため、完了まで最大1分ほど待つ
-    static func enable() async -> Bool {
-        let p = Process()
-        p.executableURL = Bundle(url: url)?.executableURL
-        p.arguments = ["--register"]
-        p.standardOutput = FileHandle.nullDevice
-        return await withCheckedContinuation { c in
-            p.terminationHandler = { c.resume(returning: $0.terminationStatus == 0) }
-            do { try p.run() } catch {
-                p.terminationHandler = nil
-                c.resume(returning: false)
-            }
-        }
-    }
-
-    /// かなキーは最後に使った日本語入力に切り替わるため、一度選択してから元の入力ソースに戻す
-    static func touch() {
-        guard let now = InputSources.current, let mine = sources.first(where: \.isSelectable), now != mine,
-            TISSelectInputSource(mine) == noErr
-        else { return }
-        TISSelectInputSource(now)
-    }
-
-    private static var others: Int {
-        let all = InputSources.list([
-            kTISPropertyInputSourceCategory: kTISCategoryKeyboardInputSource as Any,
-            kTISPropertyInputSourceIsSelectCapable: true,
-        ])
-        return max(0, all.count - sources.filter(\.isSelectable).count)
-    }
-
-    static var switchHint: String { SwitchKeys.current.hint(others: others) }
-
     /// 存在しないパスを開くとシステムのエラーも表示されるため、先に確認する
-    private static func check(_ file: URL) throws {
+    static func check(_ file: URL) throws {
         guard (try? file.checkResourceIsReachable()) == true else {
             throw CocoaError(.fileNoSuchFile, userInfo: [NSLocalizedDescriptionKey: "Mitsukeyが見つからないため再インストールしてください"])
         }
@@ -94,7 +56,7 @@ enum Host {
     }
 
     /// 未保存の分を書き込んで終了するよう要求し、応答がなければ強制終了する
-    private static func quit() async {
+    static func quit() async {
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: id)
         apps.forEach { $0.terminate() }
         for _ in 0..<30 where apps.contains(where: { kill($0.processIdentifier, 0) == 0 }) {
@@ -122,43 +84,6 @@ enum Host {
         for a in NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextInputMenuAgent") {
             kill(a.processIdentifier, SIGTERM)
         }
-    }
-
-    static var isFromBrew: Bool {
-        ["/opt/homebrew", "/usr/local"].contains {
-            FileManager.default.fileExists(atPath: "\($0)/Caskroom/\(name.lowercased())")
-        }
-    }
-
-    /// 削除済みの項目が入力ソースの一覧に残るのを防ぐため、先に入力ソースを無効にする
-    static func uninstall(deletesLearning: Bool) async throws {
-        try check(url)
-        for s in InputSources.list([kTISPropertyBundleID: id], includingDisabled: true) { TISDisableInputSource(s) }
-        await quit()
-        let support = SupportFolder.root
-        let library = URL.homeDirectory.appending(path: "Library")
-        // ランチャーは、pkg では ~/Applications、Homebrew では /Applications にインストールされる
-        let openers = [URL.homeDirectory, URL(filePath: "/")].map {
-            $0.appending(path: "Applications/\(Bundle.main.bundleURL.lastPathComponent)")
-        }
-        let updater = Helper.updater.id(of: id)
-        let updates = ["Caches/\(id)", "Caches/\(updater)", "HTTPStorages/\(updater)"].map {
-            library.appending(path: $0)
-        }
-        // 手動で配置したモデルは削除しない
-        let extra = openers + updates + [HealthLog.folder] + (deletesLearning ? [LearningFiles.folder] : [])
-        for u in extra where FileManager.default.fileExists(atPath: u.path) {
-            try FileManager.default.trashItem(at: u, resultingItemURL: nil)
-        }
-        if (try? FileManager.default.contentsOfDirectory(atPath: support.path))?.isEmpty == true {
-            try FileManager.default.trashItem(at: support, resultingItemURL: nil)
-        }
-        if deletesLearning {
-            store.removePersistentDomain(forName: id)
-            UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
-        }
-        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
-        NSApp.terminate(nil)
     }
 
     /// KeyboardSettings.appex の画面の ID で、なくなっても「キーボード」設定は開く（macOS 27.3）

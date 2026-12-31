@@ -1,7 +1,7 @@
 import AppKit
 
 /// 取り消せない操作の確認ダイアログ
-enum Ask {
+enum Confirm {
     static func restart() async -> Bool {
         await sheet("変換を再起動しますか?", "入力中の文字は失われます", "再起動", isDestructive: false) != nil
     }
@@ -12,7 +12,7 @@ enum Ask {
     /// キャンセルした場合は nil、続行する場合は変換学習も削除するかどうか
     static func uninstall(isFromBrew: Bool) async -> Bool? {
         // Homebrew の管理情報は残るため、ユーザーに削除を案内する（アプリの削除後でも実行できる）
-        let note = isFromBrew ? "アンインストール後にターミナルで“brew uninstall \(Host.name.lowercased())”を実行してください" : ""
+        let note = isFromBrew ? "アンインストール後にターミナルで“brew uninstall \(IME.name.lowercased())”を実行してください" : ""
         return await sheet("アンインストールしますか?", note, "アンインストール", isDestructive: true, option: "変換学習も削除")
     }
 

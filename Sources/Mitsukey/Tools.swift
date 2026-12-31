@@ -96,7 +96,7 @@ enum Tools {
         }
 
         Task {
-            client.start(EngineClient.Settings())
+            client.start(EngineClient.Configuration())
             var ok = await recover("起動")
             var times: [Double] = []
             let text = Array("きょうはいいてんきなのでともだちとこうえんであそぶ")
@@ -142,7 +142,7 @@ enum Tools {
         let words = notification.map { UserDictionary(file, notification: $0) } ?? UserDictionary(file)
         let now = DateFormatter()
         now.dateFormat = "HH:mm:ss.SSS"
-        var settings = EngineClient.Settings()
+        var settings = EngineClient.Configuration()
         settings.learns = false
         words.onUpdate = {
             let list = words.words
@@ -183,7 +183,7 @@ enum Tools {
         let tally = TallyLog(FileManager.default.temporaryDirectory.appending(path: "mitsukey-soak-\(UUID())"))
         let engine = EngineClient(tally: tally)
         let composer = Composer(engine: engine, phrases: PhraseStore())
-        var settings = EngineClient.Settings()
+        var settings = EngineClient.Configuration()
         settings.learns = false
         engine.start(settings)
         composer.configure(options: Session.Options(), weights: EngineKind.nano.weights)

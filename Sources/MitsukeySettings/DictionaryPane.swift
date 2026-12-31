@@ -5,9 +5,9 @@ import SwiftUI
 /// どちらに登録された語かを知らなくても探せるよう、検索では学習とユーザ辞書の両方を対象にする
 struct DictionaryPane: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.usesDictionary.key, store: Host.store) private var usesDictionary = Switch.usesDictionary
-        .initial(in: Host.store)
-    @AppStorage(DictionaryStatus.key, store: Host.store) private var status: DictionaryStatus?
+    @AppStorage(Switch.usesDictionary.key, store: IME.store) private var usesDictionary = Switch.usesDictionary
+        .initial(in: IME.store)
+    @AppStorage(DictionaryStatus.key, store: IME.store) private var status: DictionaryStatus?
     @State private var isUser = false
     /// 自動で学習した語も表示する
     @State private var showsAll = false
@@ -258,7 +258,7 @@ private struct EditButton: View {
     let title: String
     var body: some View {
         Button {
-            Host.openKeyboardSettings(.textReplacements)
+            IME.openKeyboardSettings(.textReplacements)
         } label: {
             Label(title, systemImage: "arrow.up.forward").labelStyle(.titleAndIcon)
         }
@@ -335,8 +335,8 @@ struct SearchField: View {
 private struct LearnFooter: View {
     let cleared: () -> Void
     @Environment(SettingsModel.self) private var model
-    @AppStorage(Switch.isPrivate.key, store: Host.store) private var isPrivate = Switch.isPrivate.initial(
-        in: Host.store)
+    @AppStorage(Switch.isPrivate.key, store: IME.store) private var isPrivate = Switch.isPrivate.initial(
+        in: IME.store)
 
     var body: some View {
         HStack(spacing: 8) {
@@ -345,7 +345,7 @@ private struct LearnFooter: View {
             Spacer()
             Button("リセット…", role: .destructive) {
                 Task {
-                    if await Ask.reset() {
+                    if await Confirm.reset() {
                         model.ask(.resetLearning)
                         cleared()
                     }

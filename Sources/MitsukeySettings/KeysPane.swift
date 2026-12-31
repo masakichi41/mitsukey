@@ -3,7 +3,7 @@ import MitsukeyLink
 import SwiftUI
 
 @Observable final class KeyEditor {
-    private(set) var bindings = KeyBindings(Host.store)
+    private(set) var bindings = KeyBindings(IME.store)
     private(set) var recording: KeyAction?
     private(set) var notice: String?
     /// 重複しているため、割り当ての確認を待っているキー
@@ -31,14 +31,14 @@ import SwiftUI
     func reset() {
         stop()
         bindings = KeyBindings()
-        bindings.save(to: Host.store)
+        bindings.save(to: IME.store)
     }
 
     func set(_ s: Shortcut?) {
         guard let a = recording else { return }
         stop()
         bindings[a] = s
-        bindings.save(to: Host.store)
+        bindings.save(to: IME.store)
         if s?.mayNotArrive == true { say("⌥を含むキーはGhosttyなど一部のアプリで使用できません") }
     }
 

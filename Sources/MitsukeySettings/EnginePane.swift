@@ -50,7 +50,7 @@ struct EnginePane: View {
 private struct HealthRow: View {
     let health: Health
     @Environment(SettingsModel.self) private var model
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
     @State private var isRestarting = false
 
     var body: some View {
@@ -95,9 +95,9 @@ private struct HealthRow: View {
 
     private func restart() {
         Task {
-            guard await Ask.restart() else { return }
+            guard await Confirm.restart() else { return }
             isRestarting = true
-            do { try await Host.restart() } catch { model.failure = error.localizedDescription }
+            do { try await IME.restart() } catch { model.failure = error.localizedDescription }
             isRestarting = false
         }
     }
@@ -105,7 +105,7 @@ private struct HealthRow: View {
 
 private struct TallyTable: View {
     @Environment(SettingsModel.self) private var model
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
 
     var body: some View {
         let kind = EngineKind.current(saved: engine)
@@ -162,7 +162,7 @@ private struct RateInfo: View {
 }
 
 private struct ModelBlock: View {
-    @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
+    @AppStorage(EngineKind.key, store: IME.store) private var engine = EngineKind.nano.rawValue
 
     var body: some View {
         Box {

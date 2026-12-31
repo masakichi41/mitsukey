@@ -170,7 +170,7 @@ final class Replay {
     private func press(_ c: Character, _ flags: NSEvent.ModifierFlags = []) {
         var flags = flags
         if c.isUppercase { flags.insert(.shift) }
-        let shifted = Swift.Dictionary(uniqueKeysWithValues: zip("!@#$%^&*()_+{}|:\"<>?~", "1234567890-=[]\\;',./`"))
+        let shifted = Dictionary(uniqueKeysWithValues: zip("!@#$%^&*()_+{}|:\"<>?~", "1234567890-=[]\\;',./`"))
         if shifted[c] != nil { flags.insert(.shift) }
         let base = shifted[c] ?? Character(c.lowercased())
         guard let code = Self.letters[base] else {

@@ -9,7 +9,7 @@ public final class EngineClient: @unchecked Sendable {
     /// App/Engine-Info.plist の CFBundleIdentifier と同じ値にする
     public static let service = AppID.host + ".Engine"
 
-    public struct Settings: Sendable, Equatable {
+    public struct Configuration: Sendable, Equatable {
         public var kind = EngineKind.nano
         public var words: [UserWord] = []
         public var learns = true
@@ -20,7 +20,7 @@ public final class EngineClient: @unchecked Sendable {
     }
 
     private struct State {
-        var settings = Settings()
+        var settings = Configuration()
         var session: XPCSession?
         /// 再起動のたびに増やし、古い接続からの応答や失敗を区別する
         var epoch = 0
@@ -54,7 +54,7 @@ public final class EngineClient: @unchecked Sendable {
         self.tally = tally
     }
 
-    public func start(_ settings: Settings) {
+    public func start(_ settings: Configuration) {
         let isNew = state.withLockUnchecked { s -> Bool in
             defer { s.settings = settings }
             // 読み込み中は、ハングとみなすまでの時間を長くする（loadLimit）

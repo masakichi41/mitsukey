@@ -32,13 +32,13 @@ struct InputPane: View {
 
 /// 「既定」は Apple 日本語入力の設定に従い、見本には実際に入力される文字を表示する
 private struct MarksBox: View {
-    @AppStorage(Switch.fullWidthDigits.key, store: Host.store) private var isFull = Switch.fullWidthDigits.initial(
-        in: Host.store)
-    @AppStorage(Switch.digitsFromApple.key, store: Host.store) private var digitsFromApple = Switch.digitsFromApple
-        .initial(in: Host.store)
-    @AppStorage(Punctuation.key, store: Host.store) private var punctuation = 0
-    @AppStorage(Switch.punctuationFromApple.key, store: Host.store) private var punctuationFromApple = Switch
-        .punctuationFromApple.initial(in: Host.store)
+    @AppStorage(Switch.fullWidthDigits.key, store: IME.store) private var isFull = Switch.fullWidthDigits.initial(
+        in: IME.store)
+    @AppStorage(Switch.digitsFromApple.key, store: IME.store) private var digitsFromApple = Switch.digitsFromApple
+        .initial(in: IME.store)
+    @AppStorage(Punctuation.key, store: IME.store) private var punctuation = 0
+    @AppStorage(Switch.punctuationFromApple.key, store: IME.store) private var punctuationFromApple = Switch
+        .punctuationFromApple.initial(in: IME.store)
     // 読み取り専用
     @AppStorage(AppleInput.digitsKey, store: AppleInput.store) private var appleIsFull: Bool?
     @AppStorage(AppleInput.punctuationKey, store: AppleInput.store) private var applePunctuation = 0
@@ -94,7 +94,7 @@ private struct InputRow<Sample: View>: View {
     init(_ item: Switch, @ViewBuilder sample: @escaping (Bool) -> Sample) {
         self.item = item
         self.sample = sample
-        _isOn = AppStorage(wrappedValue: item.initial(in: Host.store), item.key, store: Host.store)
+        _isOn = AppStorage(wrappedValue: item.initial(in: IME.store), item.key, store: IME.store)
     }
 
     var body: some View {

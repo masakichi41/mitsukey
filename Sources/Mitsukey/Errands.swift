@@ -18,23 +18,6 @@ final class Errands: NSObject {
         NSAppleEventManager.shared().setEventHandler(
             self, andSelector: #selector(received(_:reply:)), forEventClass: Errand.eventClass,
             andEventID: Errand.eventID)
-        // UserDefaults の KVO は、別プロセスからの変更も検知できる
-        for key in Switch.all.map(\.key) + [EngineKind.key, Punctuation.key, KeyBindings.key] {
-            UserDefaults.standard.addObserver(self, forKeyPath: key, context: nil)
-        }
-        for key in [AppleInput.digitsKey, AppleInput.punctuationKey] {
-            AppleInput.store.addObserver(self, forKeyPath: key, context: nil)
-        }
-    }
-
-    nonisolated override func observeValue(
-        forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?,
-        context: UnsafeMutableRawPointer?
-    ) {
-        DispatchQueue.main.async {
-            Settings.reloadBindings()
-            InputController.reload()
-        }
     }
 
     @objc private func received(_ event: NSAppleEventDescriptor, reply: NSAppleEventDescriptor) {

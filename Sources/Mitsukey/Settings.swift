@@ -38,8 +38,8 @@ enum Settings {
         return o
     }
 
-    static var link: EngineClient.Settings {
-        var s = EngineClient.Settings()
+    static var link: EngineClient.Configuration {
+        var s = EngineClient.Configuration()
         s.kind = engine
         s.words = Shared.words.words
         s.usesWords = isOn(.usesDictionary)
