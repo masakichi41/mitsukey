@@ -24,7 +24,7 @@ final class SettingsObserver: NSObject {
             Settings.reloadBindings()
             InputController.reload()
             // 起動後に「辞書を表示」をオンにした場合も、最初の候補で待たせない
-            if keyPath == Switch.showsNotes.key { SystemDictionary.warmUp() }
+            if keyPath == Switch.showsNotes.key, Settings.isOn(.showsNotes) { SystemDictionary.warmUp() }
         }
     }
 }

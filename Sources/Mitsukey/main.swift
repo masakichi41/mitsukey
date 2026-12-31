@@ -31,5 +31,5 @@ stop.setEventHandler {
 stop.resume()
 Shared.panel.prepare()
 Composer.prepare()
-SystemDictionary.warmUp()
+if Settings.isOn(.showsNotes) { SystemDictionary.warmUp() }
 withExtendedLifetime(server) { NSApplication.shared.run() }
