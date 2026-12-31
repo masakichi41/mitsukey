@@ -205,12 +205,13 @@ extension Session {
 
     /// クライアントで選択した文字列の再変換
     public mutating func reconvert(_ words: [Word], left: String) -> [Effect] {
-        guard isEmpty, !words.isEmpty else { return [] }
         let words = words.map(options.punctuation.read)
+        // 読みが空の語は文節にならないため、文節が1つも無いことがある
+        let clauses = ClauseSplitter.split(words)
+        guard isEmpty, !clauses.isEmpty else { return [] }
         typed = TypedText(options.punctuation.read(left))
         last = []
-        begin(
-            ClauseSplitter.split(words).map { Segment(keys: RomajiBuffer(spelling: $0.reading), words: $0) }, focus: 0)
+        begin(clauses.map { Segment(keys: RomajiBuffer(spelling: $0.reading), words: $0) }, focus: 0)
         original = words.surface
         stateBeforeConversion = nil
         originalMarks = words.surface.filter(Punctuation.isMark)
