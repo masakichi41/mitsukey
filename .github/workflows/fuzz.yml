@@ -57,6 +57,8 @@ jobs:
           echo "MITSUKEY_FUZZ_ROUNDS=$rounds" >> "$GITHUB_ENV"
           echo "MITSUKEY_FUZZ_SEED=$seed MITSUKEY_FUZZ_ROUNDS=$rounds"
       - name: 乱数テスト
+        # shell を指定しない場合は pipefail が付かず、テストが失敗しても tee の成功で通ってしまう
+        shell: bash
         run: scripts/check.sh --filter Fuzz 2>&1 | tee fuzz.log
       # 手元で同じラウンドだけを再実行できるよう、失敗の内容に含まれる seed とラウンドを抜き出す
       - name: 再現方法
