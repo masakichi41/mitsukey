@@ -50,7 +50,7 @@ private final class Store {
 
 private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.reading)/\($0.surface)" } }
 
-@Suite struct ReadingUserDictionary {
+@Suite(.timeLimit(.minutes(2))) struct ReadingUserDictionary {
     /// 新しい順に並べ、入力できない読みを除き、カタカナと大文字の読みは入力時の形にそろえる
     @Test func readsWhatCanBeTyped() {
         let s = Store([
@@ -92,11 +92,13 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         writer.standardInput = input
         writer.standardOutput = output
         try writer.run()
+        // 応答が無い場合に、読み取りで止まったままにしない
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { if writer.isRunning { writer.terminate() } }
         input.fileHandleForWriting.write(
             Data(
                 "INSERT INTO ZTEXTREPLACEMENTENTRY (ZWASDELETED, ZTIMESTAMP, ZSHORTCUT, ZPHRASE) VALUES (0, 9, 'い', '位'); SELECT 'ok';\n"
                     .utf8))
-        _ = output.fileHandleForReading.availableData
+        #expect(String(decoding: output.fileHandleForReading.availableData, as: UTF8.self).contains("ok"))
         let open = s.contents
         #expect(texts(try? UserDictionary.read(s.file)) == ["い/位", "あ/亜"] && s.contents == open)
         try input.fileHandleForWriting.close()
@@ -110,8 +112,9 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
         #expect((try? UserDictionary.read(alone.file))?.count == 1 && alone.contents == before && before.count == 1)
     }
 
-    /// クラッシュせずに理由を返し、0件の場合は読み取りの失敗と区別する
-    @Test func tellsWhyItCannotRead() {
+    /// クラッシュせずに理由を返し、0件の場合は読み取りの失敗と区別する（root
+    /// は権限の無いファイルも読める）
+    @Test(.enabled(if: getuid() != 0)) func tellsWhyItCannotRead() {
         func failure(_ f: URL) -> DictionaryStatus.Failure? {
             if case .failure(let e) = UserDictionary.count(f) { e } else { nil }
         }
@@ -165,7 +168,7 @@ private func texts(_ words: [UserWord]?) -> [String]? { words?.map { "\($0.readi
 }
 
 /// ほかのテストやシステムの通知と混ざらないよう、通知名は毎回変える
-@Suite @MainActor struct WatchingUserDictionary {
+@Suite(.timeLimit(.minutes(2))) @MainActor struct WatchingUserDictionary {
     private func wait(_ done: () -> Bool) async {
         for _ in 0..<2000 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
     }

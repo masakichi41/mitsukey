@@ -3,15 +3,24 @@ import Testing
 
 @testable import MitsukeyCore
 
-// macOS に入っている Apple の設定ファイルと比べる（場所の変更に気付けるよう、無ければ失敗）
+// macOS に入っている Apple の設定ファイルと比べる
 private let directory = "/System/Library/PrivateFrameworks/CoreJapaneseEngine.framework/Versions/A/Resources/"
+private let rules = directory + "RomajiRule_Default.txt"
+private let keySetting = directory + "KeySetting_Default.plist"
+/// 非公開のフレームワークの中にあるため、ファイルの無い macOS ではテストを飛ばす
+private let hasAppleFiles = [rules, keySetting].allSatisfy(FileManager.default.fileExists)
 
-@Suite struct AppleTables {
+private func keys() throws -> [String: [String: Any]] {
+    let plist = try PropertyListSerialization.propertyList(
+        from: Data(contentsOf: URL(fileURLWithPath: keySetting)), format: nil)
+    return try #require((plist as? [String: Any])?["keys"] as? [String: [String: Any]])
+}
+
+@Suite(.enabled(if: hasAppleFiles, "Apple の設定ファイルが無い")) struct AppleTables {
     @Test func romajiRulesMatch() throws {
         var count = 0
-        for line in try String(contentsOfFile: directory + "RomajiRule_Default.txt", encoding: .utf8).split(
-            separator: "\n") where !line.hasPrefix("#")
-        {
+        for line in try String(contentsOfFile: rules, encoding: .utf8).split(separator: "\n")
+        where !line.hasPrefix("#") {
             let f = line.split(separator: "\t").map(String.init)
             // 濁点を後から入力する規則は、かな入力専用のため除く
             guard f.count >= 2, !f[0].contains("゛"), !f[0].contains("゜") else { continue }
@@ -24,13 +33,8 @@ private let directory = "/System/Library/PrivateFrameworks/CoreJapaneseEngine.fr
     }
 
     @Test func symbolsMatch() throws {
-        let plist =
-            try PropertyListSerialization.propertyList(
-                from: Data(contentsOf: URL(fileURLWithPath: directory + "KeySetting_Default.plist")), format: nil)
-            as! [String: Any]
-        let keys = (plist["keys"] as! [String: Any])["*"] as! [String: Any]
         var count = 0
-        for (k, v) in keys {
+        for (k, v) in try #require(try keys()["*"]) {
             guard k.count == 3, k.hasPrefix("'"), k.hasSuffix("'"),
                 let s = (v as? [String: Any])?["character"] as? String, !s.isEmpty
             else { continue }
@@ -43,7 +47,7 @@ private let directory = "/System/Library/PrivateFrameworks/CoreJapaneseEngine.fr
     }
 }
 
-@Suite struct AppleKeys {
+@Suite(.enabled(if: hasAppleFiles, "Apple の設定ファイルが無い")) struct AppleKeys {
     private static let special: [String: UInt16] = [
         "F6": 97, "F7": 98, "F9": 101, "F10": 109, "tab": 48, "' '": 49, "insertNewline:": 36, "cancelOperation:": 53,
         "deleteBackward:": 51, "delete:": 117,
@@ -95,14 +99,10 @@ private let directory = "/System/Library/PrivateFrameworks/CoreJapaneseEngine.fr
     ]
 
     @Test func assignmentsMatch() throws {
-        let plist =
-            try PropertyListSerialization.propertyList(
-                from: Data(contentsOf: URL(fileURLWithPath: directory + "KeySetting_Default.plist")), format: nil)
-            as! [String: Any]
-        let states = plist["keys"] as! [String: [String: Any]]
+        let states = try keys()
         var count = 0
         for state in ["*", "selecting_candidate"] {
-            for (spec, v) in states[state]! {
+            for (spec, v) in try #require(states[state]) {
                 guard let v = v as? [String: Any], let command = (v["command"] ?? v["selector"]) as? String,
                     let expected = Self.commands[command], let p = press(spec)
                 else { continue }

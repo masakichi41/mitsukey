@@ -45,7 +45,8 @@ private func phrases(_ script: String) -> Phrases {
         #expect(r.marks.first == .corrected)
         // 番号つきの一覧に切り替えて、訂正の候補を番号で選ぶ
         r.key(.space)
-        while r.s.popup?.isFull != true { r.key(.space) }
+        for _ in 0..<10 where r.s.popup?.isFull != true { r.key(.space) }
+        #expect(r.s.popup?.isFull == true)
         let n = (r.s.popup?.visibleTexts.firstIndex { $0.contains("ⓘ") } ?? 0) + 1
         r.key(.char(Character("\(n)")))
         #expect(r.s.popup == nil && r.s.preedit.text.hasSuffix("公園に行く"))

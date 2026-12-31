@@ -24,12 +24,14 @@ import Testing
 
     /// 同じ状態は、常に同じ文字列になる
     @Test func statusSurvivesTheTrip() {
-        for s in [
-            UpdateStatus(.latest, date: now),
-            UpdateStatus(.ready, version: "0.9.1", notes: URL(string: "https://example.com/v0.9.1"), date: now),
-        ] {
-            #expect(UpdateStatus(rawValue: s.rawValue) == s && s.rawValue == s.rawValue)
-        }
+        let latest = UpdateStatus(.latest, date: now)
+        let ready = UpdateStatus(.ready, version: "0.9.1", notes: URL(string: "https://example.com/v0.9.1"), date: now)
+        for s in [latest, ready] { #expect(UpdateStatus(rawValue: s.rawValue) == s) }
+        // キーの順序を固定しているため、保存済みの値と文字列のまま比べられる
+        #expect(latest.rawValue == #"{"date":821692800,"state":"latest"}"#)
+        #expect(
+            ready.rawValue
+                == #"{"date":821692800,"notes":"https:\/\/example.com\/v0.9.1","state":"ready","version":"0.9.1"}"#)
         #expect(UpdateStatus(rawValue: "") == nil && UpdateStatus(rawValue: "{\"state\":\"知らない\",\"date\":0}") == nil)
     }
 

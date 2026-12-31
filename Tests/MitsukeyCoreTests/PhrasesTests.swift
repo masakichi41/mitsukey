@@ -277,7 +277,7 @@ private func phrases(_ all: [Learned]...) -> Phrases {
 }
 
 /// 以前に確定した文は平文で保存するため、リセット時に残らないことを確かめる
-@MainActor @Suite struct PhraseSaving {
+@MainActor @Suite(.timeLimit(.minutes(2))) struct PhraseSaving {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mitsukey-\(UUID().uuidString)")
     private var file: URL { folder.appendingPathComponent("phrases.tsv") }
     private var saved: String? { try? String(contentsOf: file, encoding: .utf8) }
@@ -351,8 +351,9 @@ private func phrases(_ all: [Learned]...) -> Phrases {
         #expect(saved != nil)
     }
 
-    /// 読めないファイルは上書きせずに .broken へ退避し、保存したファイルは常に 0600 にする
-    @Test func keepsWhatItCannotRead() async {
+    /// 読めないファイルは上書きせずに .broken へ退避し、
+    /// 保存したファイルは常に 0600 にする（root は権限の無いファイルも読める）
+    @Test(.enabled(if: getuid() != 0)) func keepsWhatItCannotRead() async {
         defer { try? FileManager.default.removeItem(at: folder) }
         try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let junk = Data([0xFF, 0xFE, 0x00, 0x09, 0x0A, 0x80])

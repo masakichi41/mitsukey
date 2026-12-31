@@ -194,7 +194,7 @@ private struct Dice {
     }
 }
 
-@Suite struct Fuzz {
+@Suite(.timeLimit(.minutes(10))) struct Fuzz {
     /// 句読点の種類を変えても、句読点の文字以外は表示、確定、学習、依頼が同じになること
     @Test(arguments: Punctuation.allCases.dropFirst()) func marksChangeNothingElse(_ kind: Punctuation) {
         let keys: [Key] = [

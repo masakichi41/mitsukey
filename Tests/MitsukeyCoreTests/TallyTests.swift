@@ -106,12 +106,8 @@ import Testing
         let folder = FileManager.default.temporaryDirectory.appending(path: "mitsukey-test-\(UUID().uuidString)")
         let file = folder.appending(path: TallyLog.name)
         let first = TallyLog(folder)
-        let clock = ContinuousClock()
-        let took = clock.measure {
-            for _ in 0..<1000 { first.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }
-        }
-        #expect(took < .milliseconds(20), "\(took)")
-        // 入力中は書き込まない
+        for _ in 0..<1000 { first.add(Tally(asked: 1, answered: 1, inTime: 1, seconds: 0.0185), .nano) }
+        // 入力中は書き込まない（かかる時間は Performance で確かめる）
         #expect(!FileManager.default.fileExists(atPath: file.path))
         first.flush()
         let second = TallyLog(folder)

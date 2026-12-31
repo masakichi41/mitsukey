@@ -4,7 +4,7 @@ import Testing
 @testable import MitsukeyCore
 
 /// 「変換学習をリセット」で削除するファイル
-@MainActor @Suite struct LearningFilesTests {
+@MainActor @Suite(.timeLimit(.minutes(2))) struct LearningFilesTests {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
         "mitsukey-learning-\(UUID().uuidString)")
     private func names() -> [String] {

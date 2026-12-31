@@ -18,6 +18,8 @@ import Testing
 
         """
 
+    static let full = (0..<10_000).map { "よみ\($0)\t表記\($0)\t語\t1\t0\t\($0 + 1)\t^\t$" }.joined(separator: "\n")
+
     /// 新しい順に並べ、前後の読みと数の書き方は除き、時刻の無い絵文字は最後にする
     @Test func readsWhatTheEngineSaved() {
         let items = LearnedWords.read(Self.file)
@@ -55,14 +57,11 @@ import Testing
         #expect(words.allSatisfy { $0.source == .dictionary && $0.last == nil })
     }
 
-    @Test func staysQuickWhenFull() {
-        let file = (0..<10_000).map { "よみ\($0)\t表記\($0)\t語\t1\t0\t\($0 + 1)\t^\t$" }.joined(separator: "\n")
-        let clock = ContinuousClock()
-        var items: [WordEntry] = []
-        let read = clock.measure { items = LearnedWords.read(file) }
-        let find = clock.measure { #expect(items.matching("記99").count == 111) }
-        #expect(items.count == 10_000 && read < .seconds(2) && find < .milliseconds(200), "\(read) \(find)")
-        print("一覧の速さ 読む \(read) 絞る \(find)")
+    /// 上限まで学習した状態の一覧も、読み込んで絞り込める（かかる時間は Performance で確かめる）
+    @Test func readsAFullList() {
+        let items = LearnedWords.read(Self.full)
+        #expect(items.count == 10_000)
+        #expect(items.matching("記99").count == 111)
     }
 
     /// 変換エンジンが別名で書いて置き換えたファイルを、検知して読み直す
