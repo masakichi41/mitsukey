@@ -20,6 +20,19 @@ public struct KeyPress: Sendable, Equatable {
     }
 }
 
+/// 仮想キーコード（Carbon の kVK_* と同じ値で、キーボードの配列によらない）
+public enum KeyCode {
+    public static let `return`: UInt16 = 36, enter: UInt16 = 76, tab: UInt16 = 48, space: UInt16 = 49
+    public static let delete: UInt16 = 51, forwardDelete: UInt16 = 117, escape: UInt16 = 53
+    public static let left: UInt16 = 123, right: UInt16 = 124, down: UInt16 = 125, up: UInt16 = 126
+    public static let pageUp: UInt16 = 116, pageDown: UInt16 = 121, home: UInt16 = 115, end: UInt16 = 119
+    /// F1〜F20
+    public static let function: [UInt16] = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90,
+    ]
+    public static let f6 = function[5], f7 = function[6], f8 = function[7], f9 = function[8], f10 = function[9]
+}
+
 /// 固定の割り当ては Apple の KeySetting_Default.plist に合わせている（テストで確認）
 extension Key {
     /// IME で処理しないキーは nil
@@ -55,25 +68,25 @@ extension Key {
 
     private static func special(_ p: KeyPress) -> Key? {
         switch p.code {
-        case 36, 76: .enter
-        case 48: p.shift ? .shiftTab : .tab
-        case 49: p.option ? .optionSpace : p.shift ? .shiftSpace : .space
-        case 51: p.option ? .optionBackspace : .backspace
-        case 117: .delete
-        case 53: .escape
-        case 123: p.shift ? .shiftLeft : p.option ? .optionLeft : .left
-        case 124: p.shift ? .shiftRight : p.option ? .optionRight : .right
-        case 125: p.shift ? .pageDown : .down
-        case 126: p.shift ? .pageUp : .up
-        case 116: .pageUp
-        case 121: .pageDown
-        case 115: .home
-        case 119: .end
-        case 97: .script(.hiragana)
-        case 98: .script(.katakana)
-        case 101: .script(.wideRoman)
+        case KeyCode.return, KeyCode.enter: .enter
+        case KeyCode.tab: p.shift ? .shiftTab : .tab
+        case KeyCode.space: p.option ? .optionSpace : p.shift ? .shiftSpace : .space
+        case KeyCode.delete: p.option ? .optionBackspace : .backspace
+        case KeyCode.forwardDelete: .delete
+        case KeyCode.escape: .escape
+        case KeyCode.left: p.shift ? .shiftLeft : p.option ? .optionLeft : .left
+        case KeyCode.right: p.shift ? .shiftRight : p.option ? .optionRight : .right
+        case KeyCode.down: p.shift ? .pageDown : .down
+        case KeyCode.up: p.shift ? .pageUp : .up
+        case KeyCode.pageUp: .pageUp
+        case KeyCode.pageDown: .pageDown
+        case KeyCode.home: .home
+        case KeyCode.end: .end
+        case KeyCode.f6: .script(.hiragana)
+        case KeyCode.f7: .script(.katakana)
+        case KeyCode.f9: .script(.wideRoman)
         // F8 は KeySetting_Default.plist に無いが、Apple の日本語入力では半角英字になる
-        case 100, 109: .script(.roman)
+        case KeyCode.f8, KeyCode.f10: .script(.roman)
         default: nil
         }
     }
