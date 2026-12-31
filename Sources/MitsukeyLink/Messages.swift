@@ -1,12 +1,5 @@
 import MitsukeyCore
 
-public enum EngineKind: String, CaseIterable, Sendable, Codable {
-    /// 軽量（CPU のみ）
-    case nano
-    /// 高精度（GPU で動作し、遅延時は CPU も併用）
-    case medium
-}
-
 /// IME 本体から変換エンジンへの依頼
 public enum Request: Sendable, Codable {
     /// モデルの読み込み中にハングしても強制終了できるよう、先にプロセス ID を受け取る

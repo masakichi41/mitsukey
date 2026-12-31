@@ -158,7 +158,8 @@ enum Host {
         let openers = [URL.homeDirectory, URL(filePath: "/")].map {
             $0.appending(path: "Applications/\(Bundle.main.bundleURL.lastPathComponent)")
         }
-        let updates = ["Caches/\(id)", "Caches/\(id).Updater", "HTTPStorages/\(id).Updater"].map {
+        let updater = Helper.updater.id(of: id)
+        let updates = ["Caches/\(id)", "Caches/\(updater)", "HTTPStorages/\(updater)"].map {
             library.appending(path: $0)
         }
         // 手動で配置したモデルは削除しない

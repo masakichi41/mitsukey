@@ -36,8 +36,7 @@ enum Shared {
     static func openWords() {
         words.onStatusChange = { UserDefaults.standard.set($0.rawValue, forKey: DictionaryStatus.key) }
         words.onUpdate = {
-            Logger(subsystem: "dev.masakichi41.inputmethod.Mitsukey", category: "words").notice(
-                "ユーザ辞書を読みました \(words.words.count)語")
+            Logger(category: "words").notice("ユーザ辞書を読みました \(words.words.count)語")
             InputController.reload()
         }
         words.open()
@@ -59,7 +58,7 @@ final class InputController: IMKInputController {
     private var session: Session { composer.session }
     /// クライアントの bundle identifier
     private var app = ""
-    private static let settings = (Bundle.main.bundleIdentifier ?? "") + ".Settings"
+    private static let settings = Helper.settings.id(of: Bundle.main.bundleIdentifier ?? "")
     private var rendered = Preedit()
     /// 先頭の文節を確定する前の先頭の位置と、確定した文字の桁数
     private var widthSample: (start: NSRect, cells: CGFloat)?

@@ -66,7 +66,7 @@ private struct HealthRow: View {
             Spacer(minLength: 8)
             switch health {
             case .stopped: Button("診断情報を書き出す…") { model.exportDiagnostics() }.buttonStyle(.borderedProminent)
-            case .slow where EngineKind.hasMedium && engine == EngineKind.medium.rawValue:
+            case .slow where EngineKind.current(saved: engine) == .medium:
                 Button("標準モデルに切り替え") { engine = EngineKind.nano.rawValue }.buttonStyle(.borderedProminent)
             case .fine, .slow: EmptyView()
             }
@@ -108,7 +108,7 @@ private struct TallyTable: View {
     @AppStorage(EngineKind.key, store: Host.store) private var engine = EngineKind.nano.rawValue
 
     var body: some View {
-        let kind = EngineKind.hasMedium ? EngineKind(rawValue: engine) ?? .nano : .nano
+        let kind = EngineKind.current(saved: engine)
         let all = [("24時間", 24), ("7日", 7 * 24), ("全体", nil)].map { ($0.0, model.tally.sum(kind, hours: $0.1)) }
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {

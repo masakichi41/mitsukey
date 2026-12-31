@@ -40,17 +40,8 @@ public enum Updates {
         return !isSelected || reason == .asked || secondsSinceKeyDown >= 120
     }
 
-    public static func helper(_ suffix: String, in host: URL) -> URL? {
-        let all =
-            (try? FileManager.default.contentsOfDirectory(
-                at: host.appending(path: "Contents/Helpers"), includingPropertiesForKeys: nil)) ?? []
-        return all.first {
-            $0.pathExtension == "app" && Bundle(url: $0)?.bundleIdentifier?.hasSuffix("." + suffix) == true
-        }
-    }
-
     public static func run(_ request: Request, in host: URL, started: @escaping @Sendable () -> Void = {}) {
-        guard let updater = helper("Updater", in: host) else { return started() }
+        guard let updater = Helper.updater.url(in: host) else { return started() }
         // 前日の確認画面が残っている場合に開き直すと、画面がアクティブになり入力中のキーを奪う
         if request == .daily, NSWorkspace.shared.runningApplications.contains(where: { $0.bundleURL == updater }) {
             return started()
@@ -108,16 +99,5 @@ extension UpdateStatus: RawRepresentable {
         return (try? e.encode(Saved(state: state, date: date, version: version, notes: notes))).map {
             String(decoding: $0, as: UTF8.self)
         } ?? ""
-    }
-}
-
-extension Errand {
-    /// IME 本体が動いていない場合は、システムが起動してから配信する
-    public func send(to host: URL) async throws {
-        let c = NSWorkspace.OpenConfiguration()
-        c.activates = false
-        c.addsToRecentItems = false
-        c.appleEvent = event
-        try await NSWorkspace.shared.openApplication(at: host, configuration: c)
     }
 }

@@ -1,4 +1,3 @@
-import Carbon
 import Foundation
 import MitsukeyCore
 
@@ -85,49 +84,5 @@ extension KeyBindings {
     }
     public func save(to store: UserDefaults) {
         if saved.isEmpty { store.removeObject(forKey: Self.key) } else { store.set(saved, forKey: Self.key) }
-    }
-}
-
-extension EngineKind {
-    public static let key = "engine"
-
-    /// medium は配布物に含まれず、手動で配置した場合だけ選択できる
-    public static var hasMedium: Bool {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return FileManager.default.fileExists(
-            atPath: support.appendingPathComponent("Mitsukey/Models/medium/config.json").path)
-    }
-
-    public var title: String { self == .nano ? "標準（nano）" : "高精度（medium）" }
-}
-
-/// 設定アプリとアップデーターから IME 本体への依頼
-/// URL を開く Apple Event を使うと、未起動でも配信され、ユーザーの許可も不要になる
-public enum Errand: Codable, Equatable, Sendable {
-    case resetLearning, showKeys
-    case readDictionary
-    /// アップデートのために終了する
-    case requestExit
-    case forget(Word)
-    case restore(Word)
-
-    public static let eventClass = AEEventClass(kInternetEventClass), eventID = AEEventID(kAEGetURL)
-
-    public var event: NSAppleEventDescriptor {
-        let e = NSAppleEventDescriptor(
-            eventClass: Self.eventClass, eventID: Self.eventID, targetDescriptor: nil,
-            returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
-        e.setParam(
-            NSAppleEventDescriptor(
-                string: (try? JSONEncoder().encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? ""),
-            forKeyword: keyDirectObject)
-        return e
-    }
-
-    public init?(_ event: NSAppleEventDescriptor) {
-        guard let text = event.paramDescriptor(forKeyword: keyDirectObject)?.stringValue,
-            let e = try? JSONDecoder().decode(Self.self, from: Data(text.utf8))
-        else { return nil }
-        self = e
     }
 }

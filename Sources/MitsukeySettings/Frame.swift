@@ -80,8 +80,7 @@ struct SettingsView: View {
     }
 
     private func judge(_ now: Date) -> Health {
-        Health.judge(
-            model.events, engine: EngineKind.hasMedium ? EngineKind(rawValue: engine) ?? .nano : .nano, now: now)
+        Health.judge(model.events, engine: .current(saved: engine), now: now)
     }
 
     /// アップデートは、ユーザーの操作が必要な場合だけ通知する

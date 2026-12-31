@@ -76,7 +76,7 @@ import MitsukeyLink
         panel.nameFieldStringValue = "\(Host.name) 診断情報.json"
         panel.begin { [events, tally] r in
             guard r == .OK, let url = panel.url else { return }
-            let engine = EngineKind(rawValue: Host.store.string(forKey: EngineKind.key) ?? "") ?? .nano
+            let engine = EngineKind.current(in: Host.store)
             do {
                 try Diagnostics.make(
                     name: Host.name, version: Host.version, engine: engine, events: events, tally: tally
