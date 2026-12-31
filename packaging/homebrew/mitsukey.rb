@@ -15,8 +15,8 @@ cask "mitsukey" do
   depends_on arch: :arm64
   depends_on macos: :golden_gate
 
-  input_method "Mitsukey.app"
   app "Applications/Mitsukey Settings.app"
+  input_method "Mitsukey.app"
 
   uninstall quit: [
     "dev.masakichi41.inputmethod.Mitsukey",

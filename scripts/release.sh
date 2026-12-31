@@ -221,7 +221,7 @@ fi
 
 step "Homebrew の cask"
 SUM=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)
-sed -e "s/^  version .*/  version \"$VERSION\"/" -e "s/^  sha256 .*/  sha256 \"$SUM\"/" ${BASE:+-e "s#https://github.com/OWNER/REPO#${BASE%/releases}#"} packaging/homebrew/mitsukey.rb > "$DEST/mitsukey.rb"
+sed -e "/^#/d" -e "s/^  version .*/  version \"$VERSION\"/" -e "s/^  sha256 .*/  sha256 \"$SUM\"/" ${BASE:+-e "s#https://github.com/OWNER/REPO#${BASE%/releases}#"} packaging/homebrew/mitsukey.rb > "$DEST/mitsukey.rb"
 mv "$OUT/dSYM" "$DEST/"
 if [ "$SIGN_APP" = - ]; then
   echo "動作確認用: $DEST"
