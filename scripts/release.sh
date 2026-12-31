@@ -184,7 +184,8 @@ elif [ -n "$KEY" ]; then
   cp -c "$ZIP" "$LIST/"
   # アップデートの確認画面に、変更点として表示する
   awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on && NF' "$CHANGES" > "$LIST/$NAME-$VERSION.md"
-  # shellcheck disable=SC2045 # 新しい順に並べるために ls を使う（ファイル名に空白は含まれない）
+  # 新しい順に並べるために ls を使う（ファイル名に空白は含まれない）
+  # shellcheck disable=SC2045
   for z in $(ls -t release/*/upload/"$NAME"-*.zip 2>/dev/null | head -5); do cp -c "$z" "$LIST/"; done
   "$TOOLS/generate_appcast" ${MITSUKEY_ED_KEY:+--ed-key-file "$MITSUKEY_ED_KEY"} --maximum-versions 1 --embed-release-notes \
     --download-url-prefix "$BASE/download/v$VERSION/" --full-release-notes-url "$BASE/tag/v$VERSION" "$LIST" || stop "アップデートのフィードを生成できません" "上の出力を確認してください"
