@@ -15,17 +15,15 @@ public struct JudgeWeights: Sendable, Codable {
 /// 入力を続けても変わらない見込みが高い漢字だけを選んで表示する
 struct DisplayJudge: Sendable {
     var weights = JudgeWeights.nano
-    var showThreshold = 0.7, keepThreshold = 0.4
+    static let showThreshold = 0.7, keepThreshold = 0.4
     /// 入力の停止時の基準（低いほど確定結果に近づくが、語の途中では誤変換が見えやすくなる）
-    var pausedThreshold = 0.2
+    static let pausedThreshold = 0.2
     /// 判定せずにすべて表示する（テスト用）
     var showsAll = false
     /// 同じ変換が続いた回数
     private var runs: [Unit: Int] = [:]
     private var visible: [Unit] = []
     private var judged: [(unit: Unit, probability: Double)] = []
-    /// 計測用
-    var trace: (length: Int, rows: [(Unit, Double, [Double])])?
 
     init() {}
     mutating func reset() {
@@ -43,13 +41,13 @@ struct DisplayJudge: Sendable {
 
     /// 「会議」のように助詞なしで入力を終えた語は見込みが低く出るため、基準を緩める
     mutating func relax() -> [Unit] {
-        visible = judged.filter { $0.probability >= pausedThreshold }.map(\.unit)
+        visible = judged.filter { $0.probability >= Self.pausedThreshold }.map(\.unit)
         return visible
     }
 
     /// 後ろに文節が続いている、先頭の n 文字だけ基準を緩める
     mutating func relax(upTo n: Int) -> [Unit] {
-        let fixed = judged.filter { $0.unit.end <= n && $0.probability >= keepThreshold }.map(\.unit)
+        let fixed = judged.filter { $0.unit.end <= n && $0.probability >= Self.keepThreshold }.map(\.unit)
         // 「いいて」の途中で表示した「イイ」のように、最新の変換結果に無い表記の確定を防ぐ
         let kept = visible.filter { v in
             !fixed.contains { $0.start < v.end && v.start < $0.end } && (v.end > n || judged.contains { $0.unit == v })
@@ -95,7 +93,6 @@ struct DisplayJudge: Sendable {
             visible = units.filter { runs[$0]! >= 2 }
             return visible
         }
-        if trace != nil { trace = (k, []) }
         let others = candidates.dropFirst().map { Set(Self.units($0)) }
         let gap = candidates.count > 1 ? min(20, top.score - candidates[1].score) : 20
         // この漢字を含む候補の割合（スコアの softmax）
@@ -104,14 +101,9 @@ struct DisplayJudge: Sendable {
         func weigh(_ u: Unit) -> Double {
             (odds[0] + zip(odds.dropFirst(), others).reduce(0) { $1.1.contains(u) ? $0 + $1.0 : $0 }) / total
         }
-        judged = units.map { u in
-            let f = features(u, k, units, spans, others, gap, weigh(u), stats)
-            let p = weights.probability(f)
-            trace?.rows.append((u, p, f))
-            return (u, p)
-        }
+        judged = units.map { u in (u, weights.probability(features(u, k, units, spans, others, gap, weigh(u), stats))) }
         var result = judged.filter {
-            $0.probability >= showThreshold || ($0.probability >= keepThreshold && visible.contains($0.unit))
+            $0.probability >= Self.showThreshold || ($0.probability >= Self.keepThreshold && visible.contains($0.unit))
         }
         .map(\.unit)
         // 「クリック → くりっくす → クリックする」のような揺れを防ぐため、表示済みの表記を残す
@@ -168,22 +160,6 @@ struct DisplayJudge: Sendable {
             Double(units.filter { $0.start >= j }.count), s.logp[j - 1], s.logp[i..<j].reduce(0, +) / Double(j - i),
             share, Double(min(k - w.end, 6)),
         ]
-    }
-}
-
-extension Session {
-    /// 計測用
-    public struct Judged { public var start: Int, end: Int, surface: String, probability: Double, features: [Double] }
-
-    public mutating func traceJudge() { judge.trace = (0, []) }
-    public mutating func takeJudged() -> (length: Int, rows: [Judged]) {
-        defer { traceJudge() }
-        return (
-            judge.trace?.length ?? 0,
-            judge.trace?.rows.map {
-                Judged(start: $0.start, end: $0.end, surface: $0.surface, probability: $1, features: $2)
-            } ?? []
-        )
     }
 }
 

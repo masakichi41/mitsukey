@@ -361,8 +361,6 @@ public struct RomajiBuffer: Sendable, Equatable {
         pending = other.pending
     }
 
-    public mutating func leaveLatin() { isLatin = false }
-
     public func keystrokes(in range: Range<Int>) -> String {
         split([range.lowerBound, range.count])[1].elements.map(\.typed).joined()
     }

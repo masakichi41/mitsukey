@@ -183,8 +183,7 @@ extension Session {
         var fix = fix
         fix.words = options.keeping(ClauseSplitter.cut(fix.words.withTypedWidths))
         let now = conversion(pausedReading)
-        guard isPaused, !isConverting, !isEditingKana, kanaFrom == nil, wait == nil, keys == buffer.plainKeys,
-            left == self.left,
+        guard !isConverting, !isEditingKana, kanaFrom == nil, wait == nil, keys == buffer.plainKeys, left == self.left,
             let (start, row) = Typo.row(
                 fix, clauses: now?.candidates.first.map { ClauseSplitter.split($0.words) } ?? [])
         else { return [] }

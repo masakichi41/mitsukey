@@ -248,11 +248,7 @@ extension Session {
             shown = shown.filter { $0.end <= n }
             kanaFrom = p < n ? p : nil
         }
-        if buffer.isEmpty {
-            let latin = buffer.isLatin
-            startRun()
-            if latin, isEmpty { return clear() }
-        }
+        if buffer.isEmpty { startRun() }
         // 余分な文字による誤判定（issuer → いっすえr、designia → でSign）を確認し直す
         if !isEditingKana, !buffer.isLatin, isMixedCurrent || !convertsRomaji && hasEnglishWord {
             askedKeys = ""

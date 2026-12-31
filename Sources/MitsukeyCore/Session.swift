@@ -245,17 +245,7 @@ public struct Session: Sendable {
     }
     mutating func miss() { missed += 1 }
 
-    /// 未確定文字列全体のローマ字（検証ツール用）
-    public var typedKeys: String {
-        (isConverting ? segments : convertedSegments).map(\.keys.typed).joined()
-            + (isConverting ? "" : buffer.typed + segmentsAfterEdit.map(\.keys.typed).joined())
-    }
     public mutating func use(_ weights: JudgeWeights) { judge.weights = weights }
-
-    public mutating func forgetContext() {
-        typed = TypedText()
-        last = []
-    }
 
     /// クライアントから読んだカーソル前の文を文脈にする（入力の開始直後だけ）
     public mutating func setContext(_ line: String) -> [Effect] {
