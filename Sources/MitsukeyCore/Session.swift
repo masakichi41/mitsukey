@@ -4,6 +4,16 @@
 /// - 文節の選択（isConverting）: ←→やスペースで文節や候補を選んでいる状態
 /// - 文節の編集（opened）: 文節をかなに戻して1文字ずつ直している状態
 /// - サジェストウィンドウ（suggestion）: 入力の停止時に出す小さい候補ウィンドウ
+///
+/// 変換エンジンやタイマーは持たず、呼び出し側に頼む処理を Effect で返す
+/// 呼び出し側は結果が出たら次のメソッドを呼び、返った Effect をまた実行する
+/// - convert → converted(_:asked:left:)
+/// - convertKeys → convertedKeys(_:keys:asked:left:)
+/// - list → listed(_:reading:left:)
+/// - correct → corrected(_:keys:left:)
+/// - predict → predicted(_:for:)
+/// - timer → fired(_:token:)
+/// - 応答が得られなかった依頼 → unanswered(_:)
 public struct Session: Sendable {
     public struct Options: Sendable, Equatable {
         public var fullWidthDigits = false
@@ -135,7 +145,7 @@ public struct Session: Sendable {
     var opened: Segment?
     var isEditing: Bool { !segmentsAfterEdit.isEmpty || opened != nil }
     var isOpen: Bool { opened != nil }
-    /// カーソル前後の読み（検証ツール用）
+    /// カーソル前後の読み（テストで照合する）
     var around: (before: String, after: String) {
         (
             convertedSegments.reading + buffer.kana.prefix(buffer.cursor) + buffer.pending,
@@ -223,7 +233,7 @@ public struct Session: Sendable {
         convertedSegments.isEmpty && buffer.isEmpty && segmentsAfterEdit.isEmpty && !isConverting
     }
     public var isWaiting: Bool { wait != nil }
-    /// 未確定文字列全体の読み（検証ツール用、表記と読みが食い違う文節があれば nil）
+    /// 未確定文字列全体の読み（テストで照合する。表記と読みが食い違う文節があれば nil）
     var reading: String? {
         let s = (isConverting ? segments : convertedSegments).map(\.asTyped)
         guard
@@ -249,9 +259,10 @@ public struct Session: Sendable {
 
     /// クライアントから読んだカーソル前の文を文脈にする（入力の開始直後だけ）
     public mutating func setContext(_ line: String) -> [Effect] {
-        guard !isConverting, wait == nil, committed.isEmpty, convertedSegments.isEmpty, live == nil, mixed == nil,
-            typed.join(options.punctuation.read(line))
+        guard !isConverting, wait == nil, committed.isEmpty, convertedSegments.isEmpty, live == nil, mixed == nil
         else { return [] }
+        let isJoined = typed.join(options.punctuation.read(line))
+        guard isJoined else { return [] }
         return isEditingKana || buffer.isLatin || convertsRomaji || !buffer.pending.isEmpty ? [] : ask(buffer.kana)
     }
 

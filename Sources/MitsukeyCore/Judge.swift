@@ -163,7 +163,8 @@ struct DisplayJudge: Sendable {
     }
 }
 
-/// Foundation に依存しないための指数関数
+/// 標準ライブラリだけで計算する指数関数
+/// Foundation の exp とは末尾の桁が一致しないため、置き換えると基準の境界で判定が変わりうる
 private func exponential(_ x: Double) -> Double {
     let n = (max(-60, min(60, x)) / 0.6931471805599453).rounded()
     let r = max(-60, min(60, x)) - n * 0.6931471805599453

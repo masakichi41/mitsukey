@@ -320,7 +320,7 @@ extension Session {
     /// 最後の2文節は入力途中の場合があるため（こうえ|んに）、続きの入力で変換し直せるようにする
     mutating func returnToEnd() -> [Effect] {
         fold()
-        _ = !isConverting && rejoinEdit()
+        if !isConverting { _ = rejoinEdit() }
         // 変換が届く前に進むと、前後の文節の漢字が一時的にかなに戻る
         if !isConverting, !buffer.kana.isEmpty, !buffer.isLatin, !isConverted {
             return (convertsRomaji ? askKeys() : ask(buffer.kana)) + startWait(.finish)
