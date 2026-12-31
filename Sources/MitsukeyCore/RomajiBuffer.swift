@@ -171,16 +171,19 @@ public struct RomajiBuffer: Sendable, Equatable {
         return before.indices.dropFirst().dropLast().filter { i in
             !before[i].isSettled
                 && (before[i].typed == "nn"
-                    && ["a", "i", "u", "e", "o", "ya", "yu", "yo"].contains(before[i + 1].typed) || isShortened(i))
+                    && ["a", "i", "u", "e", "o", "ya", "yu", "yo"].contains(before[i + 1].typed)
+                    || isShortened(i) && canLengthen(i))
         }
     }
+
+    /// nyi（にぃ）は、n を除いた yi がローマ字に無いため「ん+い」とは読み替えられない
+    private func canLengthen(_ i: Int) -> Bool { RomajiTable.map[String(before[i + 1].typed.dropFirst())] != nil }
 
     /// n を1つ省いた「ん+な」（sonna → そんな）
     private func isShortened(_ i: Int) -> Bool {
         guard before[i].typed == "n", i + 1 < before.count else { return false }
         let next = before[i + 1].typed
-        // nyi（にぃ）は、n を除いた yi がローマ字に無いため読み替えられない
-        return next.count > 1 && next.first == "n" && next != "nn" && RomajiTable.map[String(next.dropFirst())] != nil
+        return next.count > 1 && next.first == "n" && next != "nn"
     }
 
     /// 「んあ」と「んな」を入れ替える

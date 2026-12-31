@@ -12,6 +12,9 @@ import Testing
         #expect(b.kana == "ほんにぃ")
         #expect(b.otherReadings.isEmpty)
         #expect(b.otherKeys.isEmpty)
+        // 読み替えられなくても、n を補わなければ honnyi（ほんyい）と読まれてしまう
+        #expect(b.plainKeys == "honnnyi")
+        #expect(RomajiBuffer(typing: b.plainKeys, fullWidthDigits: false).kana == "ほんにぃ")
     }
 
     /// 読み分けは変換の依頼時に調べる（honk ⌫ nyi で異常終了していた）
