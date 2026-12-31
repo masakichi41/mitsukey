@@ -301,7 +301,8 @@ import Testing
     /// 停止後の表示が、そのまま英数キーで確定されること
     ///
     /// 4つに分けて並列に実行する
-    /// MITSUKEY_FUZZ_ROUNDS=4 にすると、最初の1つは、分ける前の乱数列（seed 4242 で 220 ラウンド）と同じになる
+    /// MITSUKEY_FUZZ_ROUNDS=4 にすると、最初の1つは、
+    /// 分ける前の乱数列（seed 4242 で 220 ラウンド）と同じになる
     @Test(arguments: [0.9, 0.5, 0.1], 0..<4) func restingDisplayIsWhatGetsCommitted(
         _ probability: Double, _ part: Int
     ) {
