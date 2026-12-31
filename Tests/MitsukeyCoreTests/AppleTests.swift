@@ -1153,7 +1153,7 @@ private func doubtfulPark() -> Rig {
         r.type("e")
         #expect(r.shown == "GitHubノissue")
         for _ in 0..<5 { r.key(.backspace) }
-        #expect(r.shown == "GitHubの" || r.shown == "GitHubノ")
+        #expect(r.shown == "GitHubノ")
         r.key(.backspace)
         #expect(r.shown == "GitHub")
         r.key(.backspace)
@@ -1253,6 +1253,7 @@ private func doubtfulPark() -> Rig {
     }
 
     @Test func judgeForgetsDeletedKanji() {
+        // 漢字の見込みが高くても低くても、消した「公園」の判定を残さない
         for p in [0.9, 0.5] {
             var r = Rig(park, parkLists)
             r.probability = p
@@ -1260,9 +1261,9 @@ private func doubtfulPark() -> Rig {
             r.pause()
             r.key(.backspace)
             r.type("i")
-            #expect(r.shown == "今日はこうえい" || r.shown == "きょうはこうえい")
+            #expect(r.shown == "今日はこうえい", "\(p)")
             r.key(.enter)
-            #expect(r.inserted.last?.hasSuffix("こうえい") == true)
+            #expect(r.inserted == ["今日はこうえい"], "\(p)")
         }
     }
 
@@ -1477,20 +1478,22 @@ private func doubtfulPark() -> Rig {
         for c in keys {
             r.type(String(c))
             typed.insert(c)
-            for k in [Key.enter, .left, .space, .backspace] {
+            // ローマ字の途中でも、どのキーでも落ちないこと
+            func committed(_ keys: Key...) -> String {
                 var x = r
-                x.key(k)
+                if keys.isEmpty { x.pause() }
+                for k in keys.isEmpty ? [.space] : keys { x.key(k) }
                 x.eisu()
+                return kana(x.inserted.joined())
             }
-            var x = r
-            x.pause()
-            x.key(.space)
-            x.eisu()
+            let after = [Key.enter, .left, .escape, .backspace, .space].map { committed($0) }
+            let paused = committed()
             guard typed.pending.isEmpty else { continue }
-            var e = r
-            e.key(.escape)
-            e.eisu()
-            #expect(kana(e.inserted.joined()) == typed.kana)
+            #expect(Array(after.prefix(3)) == [typed.kana, typed.kana, typed.kana], "\(typed.kana)")
+            #expect(after[3] == String(typed.kana.dropLast()), "\(typed.kana)")
+            // 台本に無い読みはカタカナになる
+            #expect(after[4].hiragana == typed.kana, "\(typed.kana)")
+            #expect(paused.hiragana == typed.kana, "\(typed.kana)")
         }
     }
 

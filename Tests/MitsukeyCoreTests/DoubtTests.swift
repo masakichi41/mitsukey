@@ -121,9 +121,9 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         r.isSlow = false
         r.key(.escape)
         r.eisu()
-        #expect(
-            r.text.count == r.learned.flatMap { $0 }.map(\.surface).joined().count && !r.text.hasPrefix("今日は今日は")
-                && !r.text.contains("きょうは今日は") && !r.text.contains("今日はきょうは"))
+        #expect(r.inserted == ["今日は", "こうえんにともだちとさんぽにいく"])
+        #expect(r.text == "今日はこうえんにともだちとさんぽにいく")
+        #expect(r.learned.map { $0.map(\.surface).joined() } == [r.text])
     }
 
     /// カタカナで確定したことが無い語は、ほかの候補より英語のつづりを先に出す
@@ -161,7 +161,8 @@ private func candidate(_ s: String) -> Candidate { Candidate(words: words(s), sc
         var r = typed()
         r.type("kouenndeumakuhanaseruyounirennsyuusuru")
         r.key(.space)
-        #expect(r.text.isEmpty ? r.shown.hasPrefix("[公園で]") : !r.s.preedit.text.contains("公園"))
+        #expect(r.text.isEmpty)
+        #expect(r.shown == "[公園で]|うまく話せるように練習する")
         // ユーザーがかなやカタカナに変えた部分は変えない
         for key in [Key.escape, .script(.katakana)] {
             var k = typed()

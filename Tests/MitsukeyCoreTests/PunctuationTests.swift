@@ -168,7 +168,8 @@ import Testing
         #expect(r.shown == "はい、|[雨]|，")
         r.key(.whole)
         r.key(.space)
-        #expect(r.s.preedit.text == "灰、雨，" || r.s.preedit.text == "はい、雨，", "\(r.shown) \(r.visible)")
+        #expect(r.shown == "[灰、雨，]")
+        #expect(r.visible == ["はい、雨，", "*灰、雨，"])
         // 確定した後の入力は、選んだ種類になる
         r.eisu()
         r.type(",")

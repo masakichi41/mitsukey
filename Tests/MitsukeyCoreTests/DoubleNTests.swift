@@ -120,7 +120,8 @@ import Testing
         var c = Rig("そんな 話/はなし です")
         c.isSlow = true
         c.type("sonnahanasidesu")
-        _ = c.s.prepareToCommit()
+        // 変換の結果を待っている間は、確定できない
+        #expect(!c.s.prepareToCommit().isReady)
         c.answer()
         c.eisu()
         #expect(c.text == "そんな話です")
@@ -222,7 +223,7 @@ import Testing
         r.english = ["channel": "channel"]
         r.likelyKeys = ["channel"]
         r.type("channe")
-        #expect(r.s.preedit.text == "ちゃんね" || r.shown == "チャンネ", "\(r.shown)")
+        #expect(r.shown == "チャンネ")
         r.type("l")
         r.pause()
         r.type("wo")

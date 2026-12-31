@@ -63,9 +63,10 @@ import Testing
         r.type("a")
         #expect(r.s.preedit.text == "会議kあ" && r.s.reading == "かいぎkあ")
         r.keys(.backspace, .backspace)
-        #expect(r.s.preedit.text == "会議" || r.s.preedit.text == "かいぎ")
+        #expect(r.s.preedit.text == "会議" && r.s.reading == "かいぎ")
         r.eisu()
-        #expect(r.learned.last?.contains { $0.surface.contains("k") } != true)
+        #expect(r.inserted == ["会議"])
+        #expect(r.learned.last?.map(\.surface) == ["会議"])
     }
 
     /// 候補のまま確定すると子音を捨てる（Apple と同じ）
