@@ -122,11 +122,11 @@ Swift は `swift format`（設定は `.swift-format`）、Rust は `rustfmt`（�
 
 Mitsume を新しいコミットに更新する手順は次のとおりです。
 
-1. `REV=<コミットの完全な ID> scripts/build-engine.sh` を実行します。書き換えられない箇所があると、`engine/edit.py` がその箇所を表示して失敗します。
-2. 表示された箇所について、`engine/edit.py` の置き換え元を新しいソースに合わせます。Mitsume を別のフォルダに取得してある場合は、`python3 engine/edit.py --check <Mitsume のフォルダ>` で、書き込まずに確認できます。
-3. Cargo.lock の更新が必要というエラーになった場合は、`cargo fetch --manifest-path engine/Cargo.toml` で更新します。クレートが増えた場合は、著作権表示を `licenses/MIT.txt` に追加します（`scripts/release.sh` が検査します）。
-4. `scripts/build-engine.sh test` と、インストールしての動作確認を行います。
-5. `scripts/build-engine.sh` の `REV` を更新します。
+1. `scripts/build-engine.sh` の `REV` を、新しいコミットの完全な ID に書き換えます。以降の手順は、この `REV` でビルドします。
+2. `scripts/build-engine.sh` を実行します。書き換えられない箇所があると、`engine/edit.py` がその箇所を表示して失敗します。
+3. 表示された箇所について、`engine/edit.py` の置き換え元を新しいソースに合わせます。Mitsume を別のフォルダに取得してある場合は、`python3 engine/edit.py --check <Mitsume のフォルダ>` で、書き込まずに確認できます。
+4. Cargo.lock の更新が必要というエラーになった場合は、`cargo fetch --manifest-path engine/Cargo.toml` で更新します。クレートが増えた場合は、著作権表示を `licenses/MIT.txt` に追加します（`scripts/release.sh` が検査します）。
+5. `scripts/build-engine.sh test` と、インストールしての動作確認を行います。
 
 ## データの追加
 

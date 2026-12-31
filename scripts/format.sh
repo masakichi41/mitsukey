@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "${1:-}" = check ]; then
   [ -z "$(git status --porcelain)" ] || { echo "コミットしていない変更があります"; exit 2; }
-  "$0"
+  scripts/format.sh
   git diff --quiet || { git diff --stat; echo "未整形の箇所がありました（上の差分は整形後の内容）"; exit 1; }
   exit 0
 fi

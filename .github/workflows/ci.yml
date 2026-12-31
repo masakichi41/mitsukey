@@ -9,8 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # プルリクエストでは古い実行を取り消す（main の実行は最後まで残す）
+  # main ではコミットごとに分け、待機中の実行がほかのコミットの実行に置き換えられないようにする
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  # プルリクエストでは古い実行を取り消す
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -59,7 +60,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-test-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-test-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
       # 変換エンジンを除いてビルドするため、Rust と CMake を使わない
       - run: scripts/check.sh
 
@@ -89,7 +90,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/org.swift.swiftpm
-          key: swiftpm-engine-${{ runner.os }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-engine-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
       - name: 変換エンジンのビルド
         run: scripts/build-engine.sh
       # cargo を直接実行すると出力先とオプションが変わるため、build-engine.sh から実行する

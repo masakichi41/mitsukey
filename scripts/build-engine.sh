@@ -9,8 +9,8 @@ cd "$(dirname "$0")/.."
 REV=${REV:-2eb502377e1b4fcb04fdd3fa20f801dca2b86772}
 URL=${MITSUME_URL:-https://github.com/sizumita/mitsume-engine}
 SRC=.build/mitsume-engine
-# REV か engine/edit.py を変更した場合は、元のソースからやり直す
-STAMP="$REV $(shasum < engine/edit.py)"
+# REV、取得元、engine/edit.py のどれかを変更した場合は、元のソースからやり直す
+STAMP="$REV $URL $(shasum < engine/edit.py)"
 if [ "$(cat "$SRC/.mitsukey" 2> /dev/null)" != "$STAMP" ]; then
   [ -d "$SRC/.git" ] || git clone "$URL" "$SRC"
   git -C "$SRC" remote set-url origin "$URL"

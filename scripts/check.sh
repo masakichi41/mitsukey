@@ -1,7 +1,8 @@
 #!/bin/bash
 # 使い方: scripts/check.sh [引数…]          テストを実行する（Rust と CMake は不要、引数は swift test に渡す）
 #         scripts/check.sh format           未整形の箇所があれば失敗する
-#         scripts/check.sh engine [引数…]   変換エンジンの、モデルを使わないテストを実行する（引数は cargo test に渡す）
+#         scripts/check.sh engine [引数…]   変換エンジンの、モデルを使わないテストを実行する
+#                                           （引数は cargo test に渡す。-- 以降のテスト用の引数は指定できない）
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
