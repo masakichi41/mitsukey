@@ -1,5 +1,16 @@
-//! 文全体の変換を保ったまま、正解の文節ごとに候補を出す(前後の文脈を使う)。並び順の評価用。
-//! 引数: モデル 入力TSV(id,前文,文節の読みを|でつないだもの)  出力: id@番号<TAB>候補(表記/点数/部分/記号)<TAB>文全体の上位5つのその範囲
+//! 文全体の変換を保ったまま、正解の文節ごとに候補を出す（前後の文脈を使う）
+//! 候補の並び順を評価するための道具で、アプリには含まれない
+//!
+//! 使い方（先に scripts/build-engine.sh を実行しておく）:
+//!     CARGO_TARGET_DIR=.build/engine cargo run --release --manifest-path engine/Cargo.toml \
+//!         --example spans -- <モデルのフォルダ> <入力.tsv>
+//!
+//! - モデルのフォルダ: config.json のあるフォルダ（Models/nano）
+//! - 入力: 1行に「id<TAB>前文<TAB>文節の読みを | でつないだもの」
+//! - 出力: 文節ごとに1行「id@番号<TAB>文節の候補<TAB>文全体の上位5つの、その範囲の表記」
+//!   - 候補は \x1f で区切る
+//!   - 文節の候補は「表記/点数/部分/記号」（部分と記号は 0 か 1）、文全体のほうは「表記/0」
+//!   - 文節の境界が変換結果と合わなければ、候補は空になる
 use mitsume_ggml::{DeviceMode, GgmlRuntime, RuntimeOptions};
 use std::io::Write;
 

@@ -1,5 +1,14 @@
-//! 文節の候補を、点数つきですべて出す。並び順を評価するための道具。
-//! 引数: モデル 入力TSV(id,左の文,読み)  出力: id<TAB>候補(表記/点数/部分/記号 を \x1f でつなぐ)<TAB>文全体の候補(表記/点数)
+//! 文節の候補を、点数つきですべて出す（候補の並び順を評価するための道具で、アプリには含まれない）
+//!
+//! 使い方（先に scripts/build-engine.sh を実行しておく）:
+//!     CARGO_TARGET_DIR=.build/engine cargo run --release --manifest-path engine/Cargo.toml \
+//!         --example cands -- <モデルのフォルダ> <入力.tsv>
+//!
+//! - モデルのフォルダ: config.json のあるフォルダ（Models/nano）
+//! - 入力: 1行に「id<TAB>左の文<TAB>読み」
+//! - 出力: 1行に「id<TAB>文節の候補<TAB>文全体の候補」
+//!   - 候補は \x1f で区切る
+//!   - 文節の候補は「表記/点数/部分/記号」（部分と記号は 0 か 1）、文全体の候補は「表記/点数」
 use mitsume_ggml::{DeviceMode, GgmlRuntime, RuntimeOptions};
 use std::io::Write;
 

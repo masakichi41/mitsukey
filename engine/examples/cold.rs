@@ -1,6 +1,15 @@
-//! 途中の打鍵を見ていない状態(冷えた状態)から、前文つきで1回変換する時間を測る。
-//! 引数: モデル 入力TSV(id,前文,読み) 回数 cpu|gpu cold|prefill|typing
-//! cold は前文から計算し直す。prefill は前文だけを先に計算しておく(その時間は含めない)
+//! 途中の打鍵を見ていない状態（冷えた状態）から、前文つきで1回変換する時間を測る（アプリには含まれない）
+//!
+//! 使い方（先に scripts/build-engine.sh を実行しておく）:
+//!     CARGO_TARGET_DIR=.build/engine cargo run --release --manifest-path engine/Cargo.toml \
+//!         --example cold -- <モデルのフォルダ> <入力.tsv> <回数> <cpu|gpu> <cold|prefill|typing>
+//!
+//! - モデルのフォルダ: config.json のあるフォルダ（Models/nano）
+//! - 入力: 1行に「id<TAB>前文<TAB>読み」
+//! - cold: 毎回キャッシュを消し、前文から計算し直す
+//! - prefill: 前文だけを先に計算しておく（その時間は含めない）
+//! - typing: 前文つきで、100ms ごとに1かなずつ打ち進める
+//! - 出力: 変換時間の中央値、95%、99%、最大（ms）と、280ms、500ms を超えた回数
 use mitsume_ggml::{DeviceMode, GgmlRuntime, RuntimeOptions};
 use std::time::{Duration, Instant};
 
